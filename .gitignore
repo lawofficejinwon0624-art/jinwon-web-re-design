@@ -1,0 +1,25 @@
+# 로컬 미리보기 서버가 만드는 파일 (상담 신청 테스트 기록)
+.data/
+
+# 각자 환경마다 다른 도구 설정
+.claude/
+.vercel/
+node_modules/
+.DS_Store
+Thumbs.db
+
+# 시안 작업 중 만든 미리보기·테스트 자료 (사이트에서 쓰지 않음)
+ai-opening-preview/
+member-photo-test/
+
+# 사이트에서 더 이상 쓰지 않는 예전 이미지
+/images/traffic-scene.webp
+/images/members/hong-seonghun.webp
+/images/members/jung-jooyoung.webp
+/images/members/jung-seokjae.webp
+/images/members/kang-heerak.webp
+/images/members/kim-jiho.webp
+/images/members/kim-jintae.webp
+/images/members/kwon-jinwon.webp
+/images/members/kwon-soyoung.webp
+/images/members/lee-youngchan.jpg

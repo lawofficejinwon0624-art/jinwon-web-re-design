@@ -1,0 +1,4 @@
+# 배포된 사이트에 올리지 않는 파일 (저장소에는 남는다)
+build/
+dev-server.mjs
+README.md
