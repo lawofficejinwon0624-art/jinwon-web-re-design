@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import seo from '../server/seo.cjs';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -110,9 +111,9 @@ export function page({ file, title, desc, navKey = '', area = '', content, bodyC
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>${esc(title)} | 법률사무소 진원</title>
-  <meta name="description" content="${esc(desc)}">
-  <meta name="robots" content="noindex, nofollow"><!-- 시안(프로토타입) 단계: 실제 배포 시 제거 -->
+  <!-- SEO:START -->
+  ${seo.head({ title: `${title} | 법률사무소 진원`, description: desc, path: seo.canonicalPath(file) })}
+  <!-- SEO:END -->
   <meta name="format-detection" content="telephone=no">
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="${root}images/logo-emblem.webp">
@@ -121,7 +122,7 @@ export function page({ file, title, desc, navKey = '', area = '', content, bodyC
   <link rel="stylesheet" href="${root}css/style.css">
   <link rel="stylesheet" href="${root}css/sections.css">
   <link rel="stylesheet" href="${root}css/pages.css">
-  <script>document.documentElement.classList.add('js')</script>
+  <script src="${root}js/init.js"></script>
 </head>
 <body class="sub${bodyClass ? ' ' + bodyClass : ''}" data-root="${root}"${area ? ` data-area="${esc(area)}"` : ''}>
 <a class="skip" href="#main">본문 바로가기</a>
@@ -136,7 +137,9 @@ ${menu}
 <main class="page page--sub" id="main">
 <!-- 고정되는 요소(바로가기 줄 · 목차)가 상담·푸터 위까지 따라오지 않도록 본문만 한 번 감싼다 -->
 <div class="pbody">
+<!-- PAGE_CONTENT:START -->
 ${withSizes(content).split('{{root}}').join(root)}
+<!-- PAGE_CONTENT:END -->
 </div>
 
 ${includeConsult ? shell(PARTS.consult) : ''}

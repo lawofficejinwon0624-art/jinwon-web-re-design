@@ -1,0 +1,24 @@
+{
+  "name": "jinwon-web-re-design",
+  "version": "1.0.0",
+  "private": true,
+  "overrides": { "@vercel/routing-utils": { "path-to-regexp": "6.3.0" } },
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "build": "node build/build.mjs && node build/production.mjs",
+    "dev": "node dev-server.mjs",
+    "test": "node --test",
+    "check:seo": "node scripts/check-seo.mjs"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "2.6.2",
+    "marked": "18.4.0",
+    "sanitize-html": "2.18.2"
+  },
+  "devDependencies": {
+    "@vercel/routing-utils": "6.6.1",
+    "fast-xml-parser": "5.12.1"
+  }
+}

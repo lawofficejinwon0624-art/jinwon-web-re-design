@@ -78,13 +78,16 @@
   const video = $('#heroVideo');
   const toggle = $('#heroToggle');
   const mqPortrait = window.matchMedia('(max-width: 768px) and (orientation: portrait), (max-aspect-ratio: 3/4)');
-  let userPaused = reduceMotion;
+  const connection = navigator.connection;
+  const conserveData = Boolean(connection?.saveData) || /(^|-)2g$/.test(connection?.effectiveType || '');
+  let userPaused = reduceMotion || conserveData;
+  let videoRequested = !userPaused;
   let heroCovered = false;
 
   const syncHeroVideo = () => {
     if (!video) return;
     const shouldPlay = !userPaused && !heroCovered && !document.hidden;
-    if (shouldPlay) video.play().catch(() => {});
+    if (shouldPlay && videoRequested) video.play().catch(() => {});
     else video.pause();
     if (toggle) {
       toggle.innerHTML = ico(userPaused ? 'play' : 'pause', 'ico--fill');
@@ -94,17 +97,21 @@
   const setHeroSource = () => {
     if (!video) return;
     const name = mqPortrait.matches ? 'hero-mobile' : 'hero-desktop';
-    if (video.dataset.name === name) return;
+    if (video.dataset.name === name && (!videoRequested || video.getAttribute('src'))) return;
     video.dataset.name = name;
     video.poster = `videos/${name}.jpg`;
-    video.src = `videos/${name}.mp4`;
+    if (videoRequested) video.src = `videos/${name}.mp4`;
     syncHeroVideo();
   };
   if (video) {
     setHeroSource();
     if (mqPortrait.addEventListener) mqPortrait.addEventListener('change', setHeroSource);
     document.addEventListener('visibilitychange', syncHeroVideo);
-    if (toggle) toggle.addEventListener('click', () => { userPaused = !userPaused; syncHeroVideo(); });
+    if (toggle) toggle.addEventListener('click', () => {
+      userPaused = !userPaused;
+      if (!userPaused && !videoRequested) { videoRequested = true; setHeroSource(); }
+      syncHeroVideo();
+    });
   }
 
   /* 히어로 문구 속 바뀌는 단어 */

@@ -417,7 +417,7 @@
      진원 칼럼 목록: 분야 고르기 · 더 보기 (주소의 ?cat= 으로 분야를 미리 고를 수 있다)
   ------------------------------------------------------------------ */
   const colGrid = $('#colGrid');
-  if (colGrid) {
+  if (colGrid && !colGrid.hasAttribute('data-server-list')) {
     const PAGE = 12;
     const posts = $$('.post', colGrid);
     const chips = $$('#colFilter .fchip');

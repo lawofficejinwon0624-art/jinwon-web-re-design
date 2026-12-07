@@ -1,6 +1,7 @@
 'use strict';
 
 const { createHmac } = require('node:crypto');
+const { secure } = require('../server/security.cjs');
 
 const MAX_BODY_BYTES = 8192;
 const DUPLICATE_WINDOW_MS = 2 * 60 * 1000;
@@ -52,6 +53,7 @@ function createHandler({ env = process.env, fetchImpl = (...args) => fetch(...ar
   const rates = new Map();
 
   return async function consult(req, res) {
+    secure(res);
     if (req.method !== 'POST') {
       res.setHeader('Allow', 'POST');
       return reply(res, 405, 'method_not_allowed');

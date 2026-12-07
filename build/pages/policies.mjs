@@ -34,10 +34,9 @@ const privacy = () => ({
   <details class="policy-disclosure"><summary>처리위탁·국외이전 상세 안내</summary>
   <div class="tablewrap"><table><thead><tr><th>제공자</th><th>이용 목적·처리 항목</th><th>연락처</th></tr></thead><tbody>
   <tr><td>Vercel Inc.</td><td>홈페이지 호스팅 및 접수 중계. 연락처·상담 내용·접수 시간과 요청 처리에 필요한 접속 정보</td><td><a href="mailto:privacy@vercel.com">privacy@vercel.com</a></td></tr>
-  <tr><td>Telegram Messenger Inc.</td><td>담당자의 비공개 알림 수신. 연락처·상담 내용·접수 시간</td><td><a href="https://telegram.org/support" target="_blank" rel="noopener">공식 문의창구</a></td></tr>
   </tbody></table></div>
   <p>온라인 신청 처리 시 네트워크를 통해 정보가 전달됩니다. 진원이 관리하는 미수임 상담 정보는 목적 달성 또는 접수 후 최대 30일 이내에 삭제합니다. 국외 전송을 원하지 않는 경우 온라인 신청을 제출하지 않고 전화상담을 이용할 수 있으며, 제출 후에는 아래 문의처로 처리정지·삭제를 요청할 수 있습니다.</p>
-  <aside class="policy-edit-note"><strong>게시 전 검토 메모</strong><p>국외이전 국가와 제공자 측 보관·삭제 조건은 실제 계약·운영 환경에 따라 확정해야 합니다. 업체의 소재국을 실제 저장국가로 단정하지 않았습니다. 이 부분은 시안 검토 후 확정 문구로 교체할 항목입니다.</p></aside>
+  <aside class="policy-edit-note"><strong>게시 전 검토 메모</strong><p>상담 접수 알림 서비스의 상세 고지는 검토 중입니다. 최종 게시 전 실제 수신자·연락처·이전 국가·보관 조건에 맞춰 고지 내용을 확정합니다. 확인되지 않은 국가명은 기재하지 않았습니다.</p></aside>
   </details>
 
   <h2>제5조. 가명정보·광고·AI 학습</h2>

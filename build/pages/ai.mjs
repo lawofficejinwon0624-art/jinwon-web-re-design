@@ -268,7 +268,7 @@ const topicPage = (g) => {
         </div>
       </div>
       <div class="parea__more reveal">
-        <a class="golink" href="{{root}}columns.html?cat=${g.key}"><span class="golink__ico">${ico('book')}</span><span><b>관련 칼럼 보기</b><small>${esc(cat.label)} 칼럼 ${columns.filter((c) => c.cat === g.key).length}편</small></span>${ico('chev')}</a>
+        <a class="golink" href="{{root}}columns.html?category=${g.key}"><span class="golink__ico">${ico('book')}</span><span><b>관련 칼럼 보기</b><small data-column-count="${g.key}">${esc(cat.label)} 공개 칼럼을 확인하세요</small></span>${ico('chev')}</a>
         <a class="golink" href="{{root}}ai.html"><span class="golink__ico">${ico('spark')}</span><span><b>AI 진원에게 물어보기</b><small>질문을 남기면 맞는 자료를 찾아 안내합니다</small></span>${ico('chev')}</a>
       </div>
       <section class="related" aria-label="다른 분야 공개 문답">

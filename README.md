@@ -1,70 +1,64 @@
-# 법률사무소 진원 홈페이지 리디자인 시안
+# 법률사무소 진원 홈페이지 리디자인
 
-법률사무소 진원 홈페이지의 새 디자인 시안입니다. 빌드 도구 없이 HTML·CSS·JS만으로 된 정적 사이트라서, 파일을 고쳐서 올리면 그대로 배포됩니다.
+기존 디자인을 유지하면서 공개 칼럼을 HQ에서 읽어 서버 HTML로 제공하는 사이트입니다. Node.js 24 / Vercel Functions를 사용합니다. 홈페이지·소개·구성원·공개 문답은 빌드한 템플릿을 사용하고, 칼럼 목록·본문·홈 최신 글·사이트맵·RSS는 발행된 HQ 자료를 읽습니다. 새 글을 올릴 때 홈페이지를 다시 빌드할 필요가 없습니다.
 
-배포 주소: https://jinwon-web-re-design.vercel.app
+**현재는 배포 전 검토 단계입니다.** 기존 시안 주소는 https://jinwon-web-re-design.vercel.app 입니다. `SITE_INDEXABLE` 기본값은 `false`이며, `true`여도 요청 호스트가 `SITE_URL`과 일치해야 색인을 허용합니다. 시안 도메인의 noindex를 일괄 삭제하지 않습니다.
 
-> 시안 단계라 검색에 노출되지 않도록 막아 두었습니다(`vercel.json`의 `X-Robots-Tag`, 각 페이지의 `robots` 메타). 실제 사이트로 쓸 때는 둘 다 지워야 합니다.
-
-## 미리보기
+## 로컬 실행과 검증
 
 ```bash
-node dev-server.mjs
+npm ci --ignore-scripts
+npm run build
+npm test
+npm run check:seo
+npm run dev
 ```
 
-http://localhost:4173 에서 열립니다. Node.js만 있으면 되고 설치할 패키지는 없습니다.
+기본 주소는 http://localhost:4173 이며 `PORT` 환경변수로 변경할 수 있습니다. 서버는 이 PC의 loopback 주소에만 바인딩합니다. 실제 공개 HQ 자료까지 검사하려면 `node scripts/check-seo.mjs --live`를 실행합니다.
 
-## 폴더 구성
+환경변수가 필요할 때만 `.env.example`을 `.env.local`로 복사하고 `node --env-file=.env.local dev-server.mjs`로 실행합니다. 키를 HTML·브라우저 JS·Git·채팅에 입력하지 않습니다.
 
-| 경로 | 내용 |
+## 폴더와 수정 위치
+
+| 경로 | 용도 |
 | --- | --- |
-| `index.html` | 홈 |
-| `practice.html` `activities.html` `columns.html` `ai.html` `legal.html` | 하위 페이지 (자동 생성) |
-| `members/` `columns/` `ai/` | 구성원·칼럼·AI 문답 상세 페이지 (자동 생성) |
-| `css/` | `style.css`·`sections.css`는 홈, `pages.css`는 하위 페이지 |
-| `js/` | `main.js`는 홈, `sub.js`는 하위 페이지 |
-| `images/` `videos/` | 사진과 영상 |
-| `build/` | 하위 페이지를 만드는 스크립트(`pages/`)와 원본 내용(`data/`) |
-| `dev-server.mjs` | 로컬 미리보기 서버 |
-| `api/consult.js` | 상담 신청을 텔레그램으로 전송하는 Vercel 서버 함수 |
-| `tests/consult.test.js` | 실제 알림을 보내지 않는 접수 API 검증 |
+| `index.html`, `css/`, `js/` | 홈 원본과 기존 디자인·인터랙션 |
+| `build/pages/`, `build/data/`, `build/lib.mjs` | 소개·구성원·공개 문답 및 로컬 칼럼 시안 생성 |
+| `build/production.mjs` | 운영 템플릿, 공개 자산, Vercel 설정 생성 |
+| `server/content.cjs` | HQ의 발행된 목록·본문·사이트맵만 읽는 클라이언트 |
+| `server/site.cjs`, `render.cjs`, `seo.cjs` | 서버 라우팅·본문·메타·구조화 데이터·XML |
+| `server/markdown.cjs`, `card.cjs` | 안전한 본문 렌더링과 1200×630 공유 카드 |
+| `server/security.cjs` | CSP 등 보안 응답 헤더 |
+| `api/site.js`, `api/consult.js` | Vercel 사이트·상담 접수 함수 |
+| `verification/` | 기존 검색 소유확인 및 IndexNow 공개 파일 |
+| `assets/` | 카드 생성용 서버 전용 폰트·사진·로고 |
+| `tests/`, `scripts/check-seo.mjs` | 보안·발행 동작·SEO 검증 |
+| `docs/SEO-DEPLOYMENT.md` | 공식 도메인 전환 및 매일 칼럼 발행 안내 |
 
-## 고치는 방법
+`npm run build`는 로컬 HTML 시안과 `server/generated/pages.json`을 생성합니다. 배포 공개 디렉터리는 `public/`로 제한하며 CSS·JS·사진·영상·소유확인 파일·404 문서만 포함합니다. 서버 소스, 검토 방침, 환경변수, 내부 문서는 공개하지 않습니다. `public/`, `server/generated/`, `review/`, `.env*`는 Git 대상이 아닙니다.
 
-- **홈**은 `index.html`, `css/style.css`, `css/sections.css`, `js/main.js`를 직접 고칩니다.
-- **하위 페이지**는 `build/data/`(내용)나 `build/pages/`(화면 틀)를 고친 뒤 아래 명령으로 다시 만듭니다. 생성된 HTML을 직접 고치면 다음에 만들 때 덮어써집니다.
-- 홈의 **상단 메뉴나 푸터**를 고쳤을 때도 다시 만들어야 합니다. 하위 페이지가 홈의 메뉴·푸터를 그대로 가져다 씁니다.
+하위 페이지의 생성된 HTML을 직접 수정하면 다음 빌드에서 덮어씁니다. 홈 메뉴·푸터를 수정한 경우에도 빌드합니다. 칼럼 본문은 HQ에서 수정해야 실제 서버 페이지에 반영됩니다. `build/data/columns.json`은 로컬 디자인 시안용으로 남아 있으며 운영 발행 원본이 아닙니다.
 
-```bash
-node build/build.mjs
-```
+## 칼럼 및 검색 구조
 
-공개 페이지 42개와 정책 검토용 시안 2개를 다시 만들고, 링크와 이미지가 깨진 곳이 없는지 점검합니다. `review/privacy.html`과 `review/terms.html`은 로컬 검토용이며 Git과 Vercel 배포에서 제외됩니다. Vercel 환경에서는 시안 HTML을 생성하지 않습니다.
-
-## 배포
-
-`main` 브랜치에 올리면 Vercel이 자동으로 배포합니다. 빌드 과정 없이 저장소의 파일이 그대로 올라가며, `build/`와 `dev-server.mjs`는 배포에서 빠집니다(`.vercelignore`).
+- `/columns`와 `/columns/<slug>`는 처음 내려오는 HTML에 목록·본문·제목·설명·canonical·OG·Article/Breadcrumb 정보를 포함합니다.
+- `/sitemap.xml`은 발행된 전체 칼럼과 실제 수정일을 포함합니다. `/rss.xml`은 최신 50편의 RSS 2.0 전문이며 기존 `/columns/feed.xml`도 유지합니다.
+- `/columns/<slug>/card.png`는 글별 한글 공유 이미지를 생성합니다. 본문 이미지의 대체 텍스트와 실제 발행·수정 날짜를 유지합니다.
+- `.html` 주소를 기존 공식 사이트의 확장자 없는 주소로 영구 리디렉션합니다. 미발행·삭제된 글은 실제 404, HQ 장애는 503을 반환합니다.
+- 공식 도메인의 정상 응답은 최대 60초 CDN 캐시를 사용합니다. 발행·수정·공개 종료 반영에 이 시간이 추가될 수 있습니다. HQ 자체 발행 처리 시간과 검색 엔진의 수집 시간은 별개입니다.
+- AI 진원 시안은 공개 문답과 칼럼에서 자료를 찾아 보여주는 방식입니다. 실시간 생성형 AI를 새로 연결하거나 API 비용을 발생시키지 않습니다.
+- 본문 사진은 현재 승인된 로컬 사진 4종만 허용합니다. 새 사진을 추가할 때는 `server/markdown.cjs`의 목록과 공개 자산을 함께 갱신합니다.
 
 ## 상담 신청 연결
 
-Vercel의 이 프로젝트 → Environment Variables에서 아래 값을 **서버 전용 Secret**으로 등록하고 재배포합니다.
+Vercel 프로젝트에 `CONSULT_TELEGRAM_BOT_TOKEN`, `CONSULT_TELEGRAM_CHAT_ID`를 서버 전용 Secret으로 설정합니다. 기존 설정을 유지하며 토큰을 다시 발급하거나 이 저장소에 복사하지 않습니다.
 
-- `CONSULT_TELEGRAM_BOT_TOKEN`: 알림 받을 채널에 게시 권한이 있는 기존 봇의 토큰
-- `CONSULT_TELEGRAM_CHAT_ID`: 알림 받을 채널 ID
+`POST /api/consult`는 동일 출처, JSON 유형·크기, 연락처, 1~1,000자의 내용, 개인정보 동의를 서버에서 검증합니다. 지정된 수신처가 전송 성공을 반환한 경우에만 접수 완료를 표시합니다. 실패 시 성공으로 표시하거나 자동 재전송하지 않습니다. 전화번호·상담 내용·키를 서버 로그에 남기지 않습니다.
 
-토큰을 HTML·브라우저 JS·Git·채팅에 넣지 않습니다. 로컬에서 실제 연결이 필요할 때만 `.env.example`을 `.env.local`로 복사하여 입력하고 `node --env-file=.env.local dev-server.mjs`로 실행합니다. `.env` 파일은 Git과 배포에서 제외됩니다.
+중복 제출 방지(2분)와 요청 제한(IP당 10분에 5건)은 함수 인스턴스의 임시 메모리 기준입니다. 여러 인스턴스에 공유되는 제한이나 접수 DB는 아닙니다. 실제 트래픽에 따라 Vercel의 방화벽/공유 저장소 제한을 추가 검토합니다.
 
-`POST /api/consult`는 전화번호·상담 내용(1~1,000자)·개인정보 동의·동일 출처 요청을 검증한 뒤 `연락처 / 내용 / 접수 시간` 형식으로 전송합니다. 텔레그램이 지정된 채널로의 전송 성공을 반환한 경우에만 기존 **접수되었습니다. / 확인한 뒤 연락드리겠습니다.** 화면을 보여줍니다. 설정 누락·오류·시간 초과 시 기존 전화 안내가 표시됩니다. 별도 접수 DB나 자동 재전송은 없으며, 서버 로그에 전화번호·상담 내용·인증 키를 기록하지 않습니다.
+미수임 신청 최대 30일 보관·삭제는 담당자의 운영 절차이며 자동삭제 기능을 구현했다는 의미가 아닙니다. `review/privacy.html`, `review/terms.html`은 로컬 검토안이며 배포하지 않습니다. 검토안의 업체 표기 삭제와 실제 처리 경로 변경은 별개입니다. 미확정 항목은 `docs/PRIVACY-REVIEW.md`에 남겨 둡니다.
 
-상담 목적 달성 시 삭제하고 미수임 신청은 최대 30일 보관하는 운영 기준입니다. Telegram 채널의 자동삭제는 설정하지 않았으므로 담당자가 메시지와 복사본을 삭제해야 합니다. 전체 개인정보 처리방침 검토안과 국외이전 관련 미확인 항목은 `docs/PRIVACY-REVIEW.md`에 있습니다. 이 문서는 확정 방침이 아니며 웹 배포에서 제외됩니다.
+## 배포 시 주의
 
-중복 제출 방지(2분)와 요청 제한(IP당 10분에 5건)은 함수 인스턴스의 임시 메모리 기준입니다. 인스턴스가 교체되거나 여러 개로 확장되면 공유되지 않습니다. 트래픽이 커지면 공유 저장소 기반 제한을 별도로 연결해야 합니다.
-
-```bash
-node --test tests/consult.test.js
-```
-
-## 알아둘 점
-
-- **상담 신청**은 위 환경변수가 연결된 배포에서 동작합니다. Vercel 서버에서 실행되므로 작업 PC를 켜 둘 필요가 없습니다.
-- **AI 진원**은 공개 문답과 칼럼에서 답을 찾아 보여 주는 시안이며, 실제 AI와 연결되어 있지 않습니다.
+이 저장소의 `main`을 GitHub에 push하면 연결된 Vercel 배포가 시작될 수 있습니다. **배포 승인 전에는 push하지 않습니다.** 커밋 전에 `git pull --ff-only`를 수행합니다. 공식 도메인 전환 시에는 [배포 점검표](docs/SEO-DEPLOYMENT.md)를 따릅니다.

@@ -43,7 +43,7 @@ for (const [f, h] of html) {
   for (const m of h.matchAll(/\b(?:href|src|poster)="([^"]*)"/g)) check(f, m[1]);
   for (const m of h.matchAll(/\bsrcset="([^"]*)"/g)) m[1].split(',').forEach((part) => check(f, part.trim().split(/\s+/)[0]));
   if (/\{\{root\}\}/.test(h)) problems.push(`${f}: 바뀌지 않은 {{root}} 가 남아 있습니다`);
-  if (/jinwonlaw\.co\.kr\/(practice|members|activities|columns|legal|ai|consult|location)/.test(h)) problems.push(`${f}: 기존 사이트 하위 페이지로 가는 링크가 남아 있습니다`);
+  if (/<a\b[^>]*href="https?:\/\/(?:www\.)?jinwonlaw\.co\.kr\/(practice|members|activities|columns|legal|ai|consult|location)/.test(h)) problems.push(`${f}: 기존 사이트 하위 페이지로 가는 링크가 남아 있습니다`);
 }
 
 const groups = {};

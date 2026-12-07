@@ -1,9 +1,230 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "npm run build",
+  "outputDirectory": "public",
+  "installCommand": "npm ci --ignore-scripts",
+  "functions": {
+    "api/site.js": {
+      "maxDuration": 60,
+      "includeFiles": "{server/generated/**,assets/**,images/columns/**}"
+    },
+    "api/consult.js": {
+      "maxDuration": 15
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",
-      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net; img-src 'self' data:; media-src 'self'; connect-src 'self'; form-action 'self'"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), payment=()"
+        },
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "jinwonlaw.co.kr"
+        }
+      ],
+      "destination": "https://www.jinwonlaw.co.kr/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/index.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/practice.html",
+      "destination": "/practice",
+      "permanent": true
+    },
+    {
+      "source": "/activities.html",
+      "destination": "/activities",
+      "permanent": true
+    },
+    {
+      "source": "/legal.html",
+      "destination": "/legal",
+      "permanent": true
+    },
+    {
+      "source": "/columns.html",
+      "destination": "/columns",
+      "permanent": true
+    },
+    {
+      "source": "/ai.html",
+      "destination": "/ai",
+      "permanent": true
+    },
+    {
+      "source": "/members/hong-seonghun.html",
+      "destination": "/members/hong-seonghun",
+      "permanent": true
+    },
+    {
+      "source": "/members/jung-jooyoung.html",
+      "destination": "/members/jung-jooyoung",
+      "permanent": true
+    },
+    {
+      "source": "/members/jung-seokjae.html",
+      "destination": "/members/jung-seokjae",
+      "permanent": true
+    },
+    {
+      "source": "/members/kang-heerak.html",
+      "destination": "/members/kang-heerak",
+      "permanent": true
+    },
+    {
+      "source": "/members/kim-jiho.html",
+      "destination": "/members/kim-jiho",
+      "permanent": true
+    },
+    {
+      "source": "/members/kim-jintae.html",
+      "destination": "/members/kim-jintae",
+      "permanent": true
+    },
+    {
+      "source": "/members/kwon-jinwon.html",
+      "destination": "/members/kwon-jinwon",
+      "permanent": true
+    },
+    {
+      "source": "/members/kwon-soyoung.html",
+      "destination": "/members/kwon-soyoung",
+      "permanent": true
+    },
+    {
+      "source": "/members/lee-youngchan.html",
+      "destination": "/members/lee-youngchan",
+      "permanent": true
+    },
+    {
+      "source": "/ai/industrial.html",
+      "destination": "/ai/industrial",
+      "permanent": true
+    },
+    {
+      "source": "/ai/insurance.html",
+      "destination": "/ai/insurance",
+      "permanent": true
+    },
+    {
+      "source": "/ai/privacy.html",
+      "destination": "/ai/privacy",
+      "permanent": true
+    },
+    {
+      "source": "/ai/traffic.html",
+      "destination": "/ai/traffic",
+      "permanent": true
+    },
+    {
+      "source": "/columns/:slug.html",
+      "destination": "/columns/:slug",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/api/site?route=/"
+    },
+    {
+      "source": "/columns",
+      "destination": "/api/site?route=/columns"
+    },
+    {
+      "source": "/columns/feed.xml",
+      "destination": "/api/site?route=/columns/feed.xml"
+    },
+    {
+      "source": "/columns/:slug/card.png",
+      "destination": "/api/site?route=/columns/:slug/card.png"
+    },
+    {
+      "source": "/columns/:slug",
+      "destination": "/api/site?route=/columns/:slug"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/site?route=/sitemap.xml"
+    },
+    {
+      "source": "/rss.xml",
+      "destination": "/api/site?route=/rss.xml"
+    },
+    {
+      "source": "/robots.txt",
+      "destination": "/api/site?route=/robots.txt"
+    },
+    {
+      "source": "/practice",
+      "destination": "/api/site?route=/practice"
+    },
+    {
+      "source": "/activities",
+      "destination": "/api/site?route=/activities"
+    },
+    {
+      "source": "/legal",
+      "destination": "/api/site?route=/legal"
+    },
+    {
+      "source": "/members",
+      "destination": "/api/site?route=/members"
+    },
+    {
+      "source": "/members/:slug",
+      "destination": "/api/site?route=/members/:slug"
+    },
+    {
+      "source": "/location",
+      "destination": "/api/site?route=/location"
+    },
+    {
+      "source": "/consult",
+      "destination": "/api/site?route=/consult"
+    },
+    {
+      "source": "/ai",
+      "destination": "/api/site?route=/ai"
+    },
+    {
+      "source": "/ai/:topic",
+      "destination": "/api/site?route=/ai/:topic"
     }
   ]
 }
