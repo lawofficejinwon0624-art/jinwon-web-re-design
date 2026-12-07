@@ -234,24 +234,32 @@
     agree.addEventListener('change', () => say(''));
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (btn.disabled || form.classList.contains('is-done')) return;
       const digits = phone.value.replace(/\D/g, '');
-      if (!/^01[016789]\d{7,8}$/.test(digits)) { say('휴대폰 번호를 정확히 입력해 주세요.'); phone.focus(); return; }
+      if (!/^(010\d{8}|01[16789]\d{7,8})$/.test(digits)) { say('휴대폰 번호를 정확히 입력해 주세요.'); phone.focus(); return; }
       if (!agree.checked) { say('개인정보 수집·이용에 동의해 주세요.'); agree.focus(); return; }
       btn.disabled = true;
       btn.textContent = '접수 중…';
+      say('');
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 15000);
       try {
-        const res = await fetch(`${base}api/consult`, {
+        const res = await fetch('/api/consult', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ phone: digits, area, consent: true }),
+          signal: controller.signal,
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const receipt = await res.json();
+        if (!res.ok || receipt.ok !== true) throw new Error('Receipt not confirmed');
         form.classList.add('is-done');
         $('.callback__done', form).focus();
       } catch (err) {
         say('접수 중 문제가 발생했습니다. 1551-4308로 전화 주시면 바로 도와드리겠습니다.');
         btn.disabled = false;
         btn.textContent = '상담 신청';
+      } finally {
+        clearTimeout(timeout);
       }
     });
   }

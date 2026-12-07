@@ -2,3 +2,5 @@
 build/
 dev-server.mjs
 README.md
+tests/
+.env*
