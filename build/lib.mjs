@@ -97,9 +97,12 @@ const markCurrent = (html, root, navKey) => {
  * 하위 페이지 한 장.
  * file: 저장 경로(프로젝트 기준) · navKey: 내비에서 강조할 메뉴 · area: 상담 신청에 함께 남길 분야 이름
  */
-export function page({ file, title, desc, navKey = '', area = '', content, bodyClass = '' }) {
+export function page({ file, title, desc, navKey = '', area = '', content, bodyClass = '', includeConsult = true }) {
   const root = '../'.repeat(file.split('/').length - 1);
-  const shell = (part) => rebase(part, root);
+  const shell = (part) => {
+    const html = rebase(part, root);
+    return includeConsult ? html : html.replaceAll('href="#consult"', `href="${root}index.html#consult"`);
+  };
   const nav = markCurrent(shell(PARTS.nav).replace('data-theme="overlay"', 'data-theme="light"'), root, navKey);
   const menu = markCurrent(shell(PARTS.menu), root, navKey);
   const html = `<!doctype html>
@@ -136,7 +139,7 @@ ${menu}
 ${withSizes(content).split('{{root}}').join(root)}
 </div>
 
-${shell(PARTS.consult)}
+${includeConsult ? shell(PARTS.consult) : ''}
 
 ${shell(PARTS.footer)}
 </main>

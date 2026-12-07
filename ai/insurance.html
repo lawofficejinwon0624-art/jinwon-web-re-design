@@ -252,9 +252,20 @@
           <div class="callback__field">
             <label class="sr-only" for="phone">연락받으실 휴대폰 번호</label>
             <input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="연락받으실 휴대폰 번호" maxlength="13">
-            <button class="callback__btn" type="submit">상담 신청</button>
           </div>
-          <label class="callback__agree"><input type="checkbox" id="agree"><span>상담 연락을 위한 개인정보(연락처) 수집·이용에 동의합니다.</span></label>
+          <div class="callback__content">
+            <label class="sr-only" for="consultContent">간단한 상담 내용</label>
+            <textarea id="consultContent" name="content" rows="4" maxlength="1000" required placeholder="간단한 상담 내용을 작성해 주세요" aria-describedby="consultContentHint"></textarea>
+            <p id="consultContentHint">주민등록번호·계좌번호·진료기록 등 민감한 정보는 적지 말아 주세요.</p>
+          </div>
+          <details class="callback__privacy">
+            <summary>개인정보 수집·이용 안내</summary>
+            <dl><dt>수집 항목</dt><dd>연락처, 상담 내용, 접수 시간</dd><dt>이용 목적</dt><dd>상담 신청 확인, 회신 및 상담 일정 안내</dd><dt>보관 기간</dt><dd>상담 목적 달성 시 삭제하며, 미수임 신청은 접수 후 최대 30일 보관합니다. 수임하는 경우 별도로 안내합니다.</dd></dl>
+            <p>동의를 거부할 수 있으며, 거부하면 온라인 접수가 제한됩니다. <a href="tel:15514308">1551-4308</a>로 전화상담을 이용하실 수 있습니다.</p>
+            <p>만 14세 미만인 경우 법정대리인이 전화로 문의해 주세요.</p>
+          </details>
+          <label class="callback__agree"><input type="checkbox" id="agree"><span>[필수] 개인정보 수집·이용 안내를 확인하고 동의합니다.</span></label>
+          <button class="callback__btn" type="submit">상담 신청</button>
           <p class="callback__area" id="consultArea" hidden></p>
           <p class="callback__msg" id="consultMsg" role="status" aria-live="polite"></p>
           <div class="callback__done" tabindex="-1"><span class="callback__check"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span><strong>접수되었습니다.</strong><span>확인한 뒤 연락드리겠습니다.</span></div>

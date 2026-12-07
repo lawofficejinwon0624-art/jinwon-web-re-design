@@ -719,6 +719,7 @@
   const form = $('#consultForm');
   if (form) {
     const phone = $('#phone');
+    const contentInput = $('#consultContent');
     const agree = $('#agree');
     const msg = $('#consultMsg');
     const btn = $('.callback__btn', form);
@@ -731,12 +732,15 @@
     };
     const say = (t) => { msg.textContent = t; };
     phone.addEventListener('input', () => { phone.value = fmt(phone.value); say(''); });
+    contentInput.addEventListener('input', () => say(''));
     agree.addEventListener('change', () => say(''));
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (btn.disabled || form.classList.contains('is-done')) return;
       const digits = phone.value.replace(/\D/g, '');
       if (!/^(010\d{8}|01[16789]\d{7,8})$/.test(digits)) { say('휴대폰 번호를 정확히 입력해 주세요.'); phone.focus(); return; }
+      const content = contentInput.value.trim();
+      if (!content || content.length > 1000) { say('상담 내용을 1,000자 이내로 간단히 입력해 주세요.'); contentInput.focus(); return; }
       if (!agree.checked) { say('개인정보 수집·이용에 동의해 주세요.'); agree.focus(); return; }
       btn.disabled = true;
       btn.textContent = '접수 중…';
@@ -747,7 +751,7 @@
         const res = await fetch('/api/consult', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ phone: digits, area: AREAS[currentArea].short || '', consent: true }),
+          body: JSON.stringify({ phone: digits, content, consent: true }),
           signal: controller.signal,
         });
         const receipt = await res.json();

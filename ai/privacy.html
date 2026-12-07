@@ -120,17 +120,16 @@
         <p>진원의 공개 문답과 발행된 칼럼을 찾아 답변의 근거로 제공합니다. 답변 아래에서 해당 자료와 연결된 공식 출처를 확인할 수 있습니다. 실시간으로 모든 법령·판례를 검색하는 서비스는 아니며, 자료 확인일 이후의 변경이나 개별 사건의 사실관계는 별도로 확인해야 합니다.</p>
         <h2>질문과 대화의 처리</h2>
         <ul>
-          <li>질문과 이전 대화 맥락, 관련 공개 자료가 AI 답변 생성을 위해 OpenAI API로 전송됩니다.</li>
+          <li>현재 시안은 브라우저에서 진원의 공개 문답과 칼럼을 찾아 보여 주며, 질문이나 대화를 외부 AI 서비스로 전송하지 않습니다.</li>
           <li>이름·연락처·주민등록번호·계좌번호, 타인의 정보, 진료기록이나 사건 서류 원문은 입력하지 마세요.</li>
-          <li>진원 서버는 질문과 답변의 본문을 데이터베이스에 저장하지 않습니다. 대화는 현재 화면의 메모리에서만 유지되며 새로고침하거나 새 대화를 시작하면 사라집니다.</li>
-          <li>비용과 남용 방지를 위해 요청 시각, 처리 결과, 토큰 수, 비용 추정값과 일별로 변경되는 접속 식별값을 기록합니다. 접속 식별값에 원본 IP 주소를 저장하지 않습니다.</li>
-          <li>상담·자료 링크 클릭은 질문 내용이나 개인 식별정보 없이 합계로 집계합니다. 클릭 수를 실제 상담 건수로 표시하지 않습니다.</li>
+          <li>질문과 답변은 현재 화면의 메모리에서만 유지되며 새로고침하거나 새 대화를 시작하면 사라집니다. 서버 데이터베이스나 브라우저 저장소에 대화 본문을 보관하지 않습니다.</li>
+          <li>상담 신청 폼을 따로 제출하는 경우에는 그 폼에 안내된 개인정보 수집·이용 기준이 적용됩니다.</li>
         </ul>
-        <h2>AI 제공자의 처리</h2>
-        <p>OpenAI API의 응답 저장 기능을 끄고 사용합니다. 이 설정과 별개로 제공자는 정책에 따라 안전성 점검을 위한 기록을 기본적으로 최대 30일 보관할 수 있습니다. API 데이터는 기본적으로 모델 학습에 사용되지 않습니다. 자세한 내용은 <a href="https://developers.openai.com/api/docs/guides/your-data" target="_blank" rel="noopener">OpenAI 데이터 처리 안내</a>를 확인해 주세요.</p>
+        <h2>서비스 방식의 변경</h2>
+        <p>향후 실시간 AI 답변 기능을 연결하는 경우, 실제 전송되는 정보와 처리 방식을 먼저 안내하고 필요한 개인정보 보호 절차를 마련합니다. 현재 화면은 외부 AI에 질문을 보내는 기능과 연결되어 있지 않습니다.</p>
         <h2>이용 한도와 상담</h2>
-        <p>한 대화에서 최대 10개 질문을 안내하며, 접속별·서비스 전체 사용량 한도가 적용됩니다. 한도에 도달하거나 연결에 문제가 있어도 공개 문답과 칼럼은 계속 이용할 수 있습니다. 답변이 부족하거나 중요한 기한·손해·책임 판단이 필요한 경우 <a href="#consult">진원 상담</a>을 이용해 주세요.</p>
-        <p class="art__note">안내 기준: 2026년 11월 23일</p>
+        <p>한 대화에서 최대 10개 질문을 안내하며, 새 대화를 시작하거나 공개 문답과 칼럼을 직접 확인할 수 있습니다. 답변이 부족하거나 중요한 기한·손해·책임 판단이 필요한 경우 <a href="#consult">진원 상담</a>을 이용해 주세요.</p>
+        <p class="art__note">안내 기준: 2026년 12월 7일 · 리디자인 시안의 현재 동작 기준</p>
       </div>
     </div>
   </article>
@@ -146,9 +145,20 @@
           <div class="callback__field">
             <label class="sr-only" for="phone">연락받으실 휴대폰 번호</label>
             <input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="연락받으실 휴대폰 번호" maxlength="13">
-            <button class="callback__btn" type="submit">상담 신청</button>
           </div>
-          <label class="callback__agree"><input type="checkbox" id="agree"><span>상담 연락을 위한 개인정보(연락처) 수집·이용에 동의합니다.</span></label>
+          <div class="callback__content">
+            <label class="sr-only" for="consultContent">간단한 상담 내용</label>
+            <textarea id="consultContent" name="content" rows="4" maxlength="1000" required placeholder="간단한 상담 내용을 작성해 주세요" aria-describedby="consultContentHint"></textarea>
+            <p id="consultContentHint">주민등록번호·계좌번호·진료기록 등 민감한 정보는 적지 말아 주세요.</p>
+          </div>
+          <details class="callback__privacy">
+            <summary>개인정보 수집·이용 안내</summary>
+            <dl><dt>수집 항목</dt><dd>연락처, 상담 내용, 접수 시간</dd><dt>이용 목적</dt><dd>상담 신청 확인, 회신 및 상담 일정 안내</dd><dt>보관 기간</dt><dd>상담 목적 달성 시 삭제하며, 미수임 신청은 접수 후 최대 30일 보관합니다. 수임하는 경우 별도로 안내합니다.</dd></dl>
+            <p>동의를 거부할 수 있으며, 거부하면 온라인 접수가 제한됩니다. <a href="tel:15514308">1551-4308</a>로 전화상담을 이용하실 수 있습니다.</p>
+            <p>만 14세 미만인 경우 법정대리인이 전화로 문의해 주세요.</p>
+          </details>
+          <label class="callback__agree"><input type="checkbox" id="agree"><span>[필수] 개인정보 수집·이용 안내를 확인하고 동의합니다.</span></label>
+          <button class="callback__btn" type="submit">상담 신청</button>
           <p class="callback__area" id="consultArea" hidden></p>
           <p class="callback__msg" id="consultMsg" role="status" aria-live="polite"></p>
           <div class="callback__done" tabindex="-1"><span class="callback__check"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span><strong>접수되었습니다.</strong><span>확인한 뒤 연락드리겠습니다.</span></div>

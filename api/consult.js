@@ -1,12 +1,11 @@
 'use strict';
 
-const { createHmac, randomUUID } = require('node:crypto');
+const { createHmac } = require('node:crypto');
 
-const MAX_BODY_BYTES = 2048;
+const MAX_BODY_BYTES = 8192;
 const DUPLICATE_WINDOW_MS = 2 * 60 * 1000;
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 2000;
-const AREAS = new Set(['교통사고 사망·중상해', '산재·근재', '보험분쟁·손해사정', '형사사건']);
 
 function reply(res, status, error) {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -66,7 +65,9 @@ function createHandler({ env = process.env, fetchImpl = (...args) => fetch(...ar
     try { body = await readBody(req); }
     catch (error) { return reply(res, error.message === 'too_large' ? 413 : 400, 'invalid_request'); }
     const phone = typeof body?.phone === 'string' ? body.phone.replace(/[\s-]/g, '') : '';
-    if (!/^(010\d{8}|01[16789]\d{7,8})$/.test(phone) || body?.consent !== true) {
+    const content = typeof body?.content === 'string'
+      ? body.content.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim() : '';
+    if (!/^(010\d{8}|01[16789]\d{7,8})$/.test(phone) || !content || content.length > 1000 || body?.consent !== true) {
       return reply(res, 422, 'invalid_request');
     }
 
@@ -80,7 +81,7 @@ function createHandler({ env = process.env, fetchImpl = (...args) => fetch(...ar
     for (const [key, entry] of deliveries) if (entry.expiresAt <= time) deliveries.delete(key);
     for (const [key, entry] of rates) if (entry.expiresAt <= time) rates.delete(key);
     const hash = value => createHmac('sha256', token).update(value).digest('hex');
-    const deliveryKey = hash(phone);
+    const deliveryKey = hash(JSON.stringify([phone, content]));
     const previous = deliveries.get(deliveryKey);
     if (previous) {
       const accepted = await previous.result;
@@ -98,7 +99,6 @@ function createHandler({ env = process.env, fetchImpl = (...args) => fetch(...ar
     rate.count += 1;
     rates.set(clientKey, rate);
 
-    const area = AREAS.has(body.area) ? body.area : '분야 미선택';
     const formattedPhone = phone.length === 11
       ? `${phone.slice(0, 3)}-${phone.slice(3, 7)}-${phone.slice(7)}`
       : `${phone.slice(0, 3)}-${phone.slice(3, 6)}-${phone.slice(6)}`;
@@ -106,14 +106,10 @@ function createHandler({ env = process.env, fetchImpl = (...args) => fetch(...ar
       timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
       hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
     }).format(new Date(time));
-    const receipt = randomUUID().slice(0, 8).toUpperCase();
     const text = [
-      '[법률사무소 진원] 홈페이지 상담 신청',
       `연락처: ${formattedPhone}`,
-      `상담 분야: ${area}`,
-      `접수 시각: ${receivedAt} (한국시간)`,
-      '개인정보 수집·이용 동의: 확인',
-      `접수번호: ${receipt}`,
+      `내용: ${content}`,
+      `접수 시간: ${receivedAt} (한국시간)`,
     ].join('\n');
 
     const result = (async () => {

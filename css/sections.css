@@ -368,7 +368,19 @@ html:not(.js) .fswitch { display: none; }
 .callback__field:focus-within { box-shadow: 0 0 0 4px rgba(49, 130, 246, .5); }
 .callback__field input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; font: inherit; font-size: 20px; font-weight: 600; letter-spacing: -.01em; color: var(--g900); }
 .callback__field input::placeholder { font-weight: 500; color: var(--g400); }
-.callback__btn { flex: none; height: 52px; padding: 0 24px; border-radius: 999px; background: var(--blue); color: #fff; font-size: 17px; font-weight: 700; white-space: nowrap; transition: background-color .2s, transform .25s var(--ease); }
+.callback__content { max-width: 480px; margin: 12px auto 0; text-align: left; }
+.callback__content textarea { display: block; width: 100%; min-height: 128px; padding: 20px 24px; border: 1px solid rgba(255,255,255,.16); border-radius: 24px; outline: 0; background: #fff; color: var(--g900); font: inherit; font-size: 16px; line-height: 1.65; resize: vertical; transition: box-shadow .2s; }
+.callback__content textarea::placeholder { color: var(--g500); }
+.callback__content textarea:focus { box-shadow: 0 0 0 4px rgba(49,130,246,.5); }
+.callback__content p { margin-top: 10px; color: var(--g400); font-size: 12px; line-height: 1.6; }
+.callback__privacy { max-width: 480px; margin: 16px auto 0; color: var(--g400); text-align: left; font-size: 13px; line-height: 1.7; }
+.callback__privacy summary { color: var(--g300); cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+.callback__privacy dl { display: grid; grid-template-columns: 72px minmax(0,1fr); gap: 7px 12px; margin-top: 14px; }
+.callback__privacy dt { font-weight: 700; color: var(--g300); }
+.callback__privacy dd { margin: 0; }
+.callback__privacy p { margin-top: 10px; }
+.callback__privacy a { text-decoration: underline; }
+.callback__btn { display: block; width: 100%; max-width: 480px; margin: 20px auto 0; height: 52px; padding: 0 24px; border-radius: 999px; background: var(--blue); color: #fff; font-size: 17px; font-weight: 700; white-space: nowrap; transition: background-color .2s, transform .25s var(--ease); }
 .callback__btn:hover { background: var(--blue-d); }
 .callback__btn:active { transform: scale(.96); }
 .callback__btn:disabled { opacity: .6; cursor: default; }
@@ -382,7 +394,7 @@ html:not(.js) .fswitch { display: none; }
 .callback__done { display: none; flex-direction: column; align-items: center; gap: 6px; padding: 28px 24px; border-radius: 24px; background: rgba(255, 255, 255, .07); font-size: 17px; font-weight: 500; color: var(--g300); outline: 0; }
 .callback__done strong { font-size: 24px; font-weight: 700; color: #fff; }
 .callback__check { display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; margin-bottom: 8px; border-radius: 50%; background: var(--blue); color: #fff; font-size: 26px; }
-.callback.is-done .callback__field, .callback.is-done .callback__agree, .callback.is-done .callback__area, .callback.is-done .callback__msg { display: none; }
+.callback.is-done .callback__field, .callback.is-done .callback__content, .callback.is-done .callback__privacy, .callback.is-done .callback__btn, .callback.is-done .callback__agree, .callback.is-done .callback__area, .callback.is-done .callback__msg { display: none; }
 .callback.is-done .callback__done { display: flex; animation: rise .7s var(--ease) both; }
 
 .consult__alt { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 26px; }

@@ -10,8 +10,11 @@ import activities from './pages/activities.mjs';
 import legal from './pages/legal.mjs';
 import columns from './pages/columns.mjs';
 import ai from './pages/ai.mjs';
+import policies from './pages/policies.mjs';
 
-const pages = [...practice(), ...members(), ...activities(), ...legal(), ...columns(), ...ai()];
+// Policy samples are local review artifacts, never deployment output.
+const reviewPages = process.env.VERCEL ? [] : policies();
+const pages = [...practice(), ...members(), ...activities(), ...legal(), ...columns(), ...ai(), ...reviewPages];
 const made = new Set();
 let bytes = 0;
 for (const p of pages) {

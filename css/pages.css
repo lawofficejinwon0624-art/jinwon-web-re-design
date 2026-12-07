@@ -6,6 +6,15 @@
 
 .page--sub { padding-top: var(--nav); }
 .container--narrow { max-width: calc(760px + var(--pad) * 2); }
+.policy-review { display: grid; gap: 5px; padding: 18px 22px; margin-bottom: 24px; border: 1px solid #cce1ff; border-radius: 16px; background: #f3f8ff; color: var(--g700); font-size: 14px; line-height: 1.6; }
+.policy-review strong { color: var(--blue); }
+.policy-tabs { display: flex; gap: 20px; border-bottom: 1px solid var(--g200); margin-bottom: 32px; font-size: 15px; }
+.policy-tabs a { padding-bottom: 13px; color: var(--g500); }
+.policy-tabs a[aria-current] { color: var(--g900); font-weight: 700; border-bottom: 2px solid var(--g900); }
+.policy-disclosure { padding: 20px 24px; border: 1px solid var(--g200); border-radius: 16px; margin: 22px 0; }
+.policy-disclosure summary { cursor: pointer; font-weight: 700; color: var(--g800); }
+.policy-edit-note { margin-top: 20px; padding: 18px 20px; border-left: 3px solid var(--blue); background: var(--g50); font-size: 14px; }
+.policy-edit-note p { margin: 8px 0 0; }
 
 /* 내비: 지금 보고 있는 메뉴 */
 .nav__links a[aria-current="page"] { color: var(--blue); }

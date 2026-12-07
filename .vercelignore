@@ -3,4 +3,6 @@ build/
 dev-server.mjs
 README.md
 tests/
+docs/
+review/
 .env*

@@ -8,7 +8,7 @@ const { createHandler } = require('../api/consult.js');
 
 // Synthetic credentials and numbers only; these tests never contact Telegram.
 const env = { CONSULT_TELEGRAM_BOT_TOKEN: '123456789:synthetic_test_token', CONSULT_TELEGRAM_CHAT_ID: '-100123456789' };
-const valid = { phone: '01000000000', consent: true, area: '산재·근재' };
+const valid = { phone: '01000000000', consent: true, content: '상담 내용 연결 테스트입니다.' };
 const accepted = () => ({ ok: true, json: async () => ({ ok: true, result: { message_id: 1, chat: { id: Number(env.CONSULT_TELEGRAM_CHAT_ID) } } }) });
 
 async function request(handler, { body = valid, method = 'POST', headers = {}, stream = false } = {}) {
@@ -35,8 +35,7 @@ test('only a confirmed delivery to the configured chat returns success', async (
   assert.equal(res.headers['cache-control'], 'no-store');
   assert.equal(payload.chat_id, env.CONSULT_TELEGRAM_CHAT_ID);
   assert.match(payload.text, /010-0000-0000/);
-  assert.match(payload.text, /상담 분야: 산재·근재/);
-  assert.match(payload.text, /개인정보 수집·이용 동의: 확인/);
+  assert.match(payload.text, /^연락처: 010-0000-0000\n내용: 상담 내용 연결 테스트입니다\.\n접수 시간: .+ \(한국시간\)$/);
   assert.equal(payload.parse_mode, undefined);
 });
 
@@ -61,9 +60,9 @@ test('phone and explicit consent are validated on the server', async () => {
 test('malformed and oversized payloads are rejected', async () => {
   const handler = createHandler({ env });
   assert.equal((await request(handler, { body: '{' })).statusCode, 400);
-  assert.equal((await request(handler, { body: { ...valid, extra: 'x'.repeat(3000) } })).statusCode, 413);
-  assert.equal((await request(handler, { body: 'x'.repeat(3000), stream: true })).statusCode, 413);
-  assert.equal((await request(handler, { headers: { 'content-length': '3000' } })).statusCode, 413);
+  assert.equal((await request(handler, { body: { ...valid, extra: 'x'.repeat(9000) } })).statusCode, 413);
+  assert.equal((await request(handler, { body: 'x'.repeat(9000), stream: true })).statusCode, 413);
+  assert.equal((await request(handler, { headers: { 'content-length': '9000' } })).statusCode, 413);
 });
 
 test('local streams and Vercel parsed JSON use the same delivery handler', async () => {
@@ -137,10 +136,35 @@ test('repeated different numbers are throttled and the window expires', async ()
   assert.equal((await request(handler, { body: { ...valid, phone: '01000000005' } })).statusCode, 200);
 });
 
-test('unknown area text cannot inject arbitrary content into the alert', async () => {
+test('content preserves Korean and line breaks as plain text without HTML parsing', async () => {
   let sent;
   const handler = createHandler({ env, fetchImpl: async (_url, options) => { sent = JSON.parse(options.body); return accepted(); } });
-  await request(handler, { body: { ...valid, area: 'https://other.example\n가짜 알림' } });
-  assert.match(sent.text, /분야 미선택/);
-  assert.doesNotMatch(sent.text, /other\.example|가짜/);
+  await request(handler, { body: { ...valid, content: '  문의드립니다.\r\n<b>원문</b>\u0000  ' } });
+  assert.match(sent.text, /내용: 문의드립니다\.\n<b>원문<\/b>\n접수 시간:/);
+  assert.equal(sent.parse_mode, undefined);
+  assert.equal(sent.link_preview_options.is_disabled, true);
+});
+
+test('empty, non-text and over-limit content is rejected before sending', async () => {
+  let calls = 0;
+  const handler = createHandler({ env, fetchImpl: async () => { calls++; return accepted(); } });
+  for (const content of [undefined, null, 123, {}, [], '', ' \n\t ', '\u0000', '가'.repeat(1001)]) {
+    assert.equal((await request(handler, { body: { ...valid, content } })).statusCode, 422);
+  }
+  assert.equal(calls, 0);
+});
+
+test('a full 1000-character Korean message fits the request and notification limits', async () => {
+  let sent;
+  const handler = createHandler({ env, fetchImpl: async (_url, options) => { sent = JSON.parse(options.body); return accepted(); } });
+  assert.equal((await request(handler, { body: { ...valid, content: '가'.repeat(1000) }, stream: true })).statusCode, 200);
+  assert.ok(sent.text.length < 4096);
+});
+
+test('a changed consultation from the same phone is delivered separately', async () => {
+  let calls = 0;
+  const handler = createHandler({ env, fetchImpl: async () => { calls++; return accepted(); } });
+  await request(handler);
+  await request(handler, { body: { ...valid, content: '다른 문의입니다.' } });
+  assert.equal(calls, 2);
 });
