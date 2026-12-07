@@ -4,6 +4,13 @@ import path from 'node:path';
 import { ROOT } from './lib.mjs';
 import seo from '../server/seo.cjs';
 import security from '../server/security.cjs';
+import { build as bundle } from 'esbuild';
+
+// Keep the current patched sanitizer/parser while avoiding Vercel's disabled
+// synchronous require(ESM) path. Bundle its dependencies into one CommonJS file.
+await bundle({ entryPoints: [path.join(ROOT, 'node_modules/sanitize-html/index.js')],
+  outfile: path.join(ROOT, 'server/generated/sanitize.cjs'), bundle: true,
+  platform: 'node', format: 'cjs', target: 'node24', legalComments: 'inline' });
 
 const decode = value => value.replace(/&(amp|quot|lt|gt|#39);/g, (_, c) => ({ amp: '&', quot: '"', lt: '<', gt: '>', '#39': "'" }[c]));
 const files = ['index.html', 'practice.html', 'activities.html', 'legal.html', 'columns.html', 'ai.html',

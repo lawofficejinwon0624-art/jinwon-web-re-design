@@ -2,7 +2,11 @@
   "name": "jinwon-web-re-design",
   "version": "1.0.0",
   "private": true,
-  "overrides": { "@vercel/routing-utils": { "path-to-regexp": "6.3.0" } },
+  "overrides": {
+    "@vercel/routing-utils": {
+      "path-to-regexp": "6.3.0"
+    }
+  },
   "engines": {
     "node": "24.x"
   },
@@ -19,6 +23,7 @@
   },
   "devDependencies": {
     "@vercel/routing-utils": "6.6.1",
+    "esbuild": "0.28.2",
     "fast-xml-parser": "5.12.1"
   }
 }

@@ -10,6 +10,7 @@ const pages = require('../server/generated/pages.json');
 const fs = require('node:fs');
 const { XMLValidator } = require('fast-xml-parser');
 const { getTransformedRoutes } = require('@vercel/routing-utils');
+const { spawnSync } = require('node:child_process');
 const env = { SITE_URL: 'https://www.jinwonlaw.co.kr', SITE_INDEXABLE: 'true' };
 const baseArticle = { id: 'test', slug: 'test-column', category: 'traffic', author: '법률사무소 진원', title: '교통사고 자료 확인', excerpt: '자료와 사실관계를 먼저 확인합니다.', seoTitle: '교통사고 자료 확인 방법', seoDescription: '사고 이후 확인할 자료와 상담 준비 순서를 설명합니다.', publishedAt: '2026-12-01T01:00:00.000Z', modifiedAt: '2026-12-05T02:00:00.000Z', body: '먼저 사실관계를 확인하세요.\n\n## 준비할 자료\n\n| 자료 | 확인 |\n|---|---|\n| 사고 기록 | 날짜 |\n\n[공식 자료](https://www.law.go.kr/)\n\n## 자주 묻는 질문\n\n### 바로 결론이 나나요?\n\n아니요. 구체적인 자료를 확인합니다.', bodyImages: [] };
 function source(articles = [baseArticle]) {
@@ -25,6 +26,10 @@ async function request(handler, url, host = 'www.jinwonlaw.co.kr', method = 'GET
   return { status: response.statusCode, headers, body };
 }
 function handler(content = source(), settings = env) { return createSiteHandler({ content, pages, env: settings }); }
+test('server boots when the host disables synchronous require of ESM dependencies', () => {
+  const result = spawnSync(process.execPath, ['--no-experimental-require-module', '-e', 'require("./api/site.js")'], { cwd: process.cwd(), encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+});
 test('article HTML contains live body, unique metadata, Article dates and one H1 without JS', async () => {
   const result = await request(handler(), '/columns/test-column');
   assert.equal(result.status, 200);

@@ -1,5 +1,5 @@
 'use strict';
-const sanitizeHtml = require('sanitize-html');
+const sanitizeHtml = require('./generated/sanitize.cjs');
 const { esc, origin } = require('./seo.cjs');
 const IMAGES = {
   '/images/columns/industrial-worker.webp': '안전모를 착용한 근로자가 작업 현장을 살펴보는 모습',
