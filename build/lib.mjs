@@ -149,6 +149,7 @@ ${shell(PARTS.footer)}
 
 ${shell(PARTS.dock)}
 
+${file === 'ai.html' ? `<script src="${root}js/ai-client.js" defer></script>` : ''}
 <script src="${root}js/sub.js" defer></script>
 </body>
 </html>

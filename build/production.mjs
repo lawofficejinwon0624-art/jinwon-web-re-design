@@ -46,7 +46,7 @@ for (const dir of ['css', 'js', 'images', 'videos']) fs.cpSync(path.join(ROOT, d
 for (const file of fs.readdirSync(path.join(ROOT, 'verification'))) fs.copyFileSync(path.join(ROOT, 'verification', file), path.join(output, file));
 fs.writeFileSync(path.join(output, '404.html'), '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>페이지를 찾을 수 없습니다 | 법률사무소 진원</title></head><body><h1>페이지를 찾을 수 없습니다</h1><p>주소가 변경되었거나 공개가 종료된 페이지입니다.</p><a href="/">홈으로</a> · <a href="/columns">진원 칼럼</a></body></html>');
 
-const routes = ['/', '/columns', '/columns/feed.xml', '/columns/:slug/card.png', '/columns/:slug', '/sitemap.xml', '/rss.xml', '/robots.txt', '/practice', '/activities', '/legal', '/members', '/members/:slug', '/location', '/consult', '/ai', '/ai/:topic'];
+const routes = ['/', '/columns', '/columns/feed.xml', '/columns/:slug/card.png', '/columns/:slug', '/sitemap.xml', '/rss.xml', '/robots.txt', '/practice', '/activities', '/legal', '/members', '/members/:slug', '/location', '/consult', '/ai', '/ai/:topic', '/api/ai/knowledge'];
 const config = {
   $schema: 'https://openapi.vercel.sh/vercel.json', framework: null,
   buildCommand: 'npm run build', outputDirectory: 'public',

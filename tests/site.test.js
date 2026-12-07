@@ -144,6 +144,18 @@ test('homepage and AI material guide receive fresh published titles', async () =
   assert.equal(data.columns[0].title, item.title);
   assert.ok(!data.columns[0].href.endsWith('.html'));
 });
+test('the existing AI knowledge endpoint retains all nine public questions and official source links', async () => {
+  const result = await request(handler(), '/api/ai/knowledge');
+  assert.equal(result.status, 200);
+  assert.match(result.headers['x-robots-tag'], /^noindex/);
+  const data = JSON.parse(result.body);
+  assert.equal(data.length, 9);
+  for (const entry of data) {
+    assert.ok(entry.id.startsWith('question-'));
+    assert.ok(entry.url.startsWith('https://www.jinwonlaw.co.kr/ai/') && !entry.url.includes('.html'));
+    assert.ok(entry.text.length >= 10 && entry.references.length > 0);
+  }
+});
 test('verification tokens are optional, server-rendered and escaped', async () => {
   const settings = { ...env, NAVER_SITE_VERIFICATION: '\"><script>bad</script>', GOOGLE_SITE_VERIFICATION: 'public-code' };
   const html = (await request(handler(source(), settings), '/columns')).body;

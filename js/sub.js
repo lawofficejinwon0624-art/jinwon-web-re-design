@@ -452,9 +452,8 @@
   }
 
   /* ------------------------------------------------------------------
-     AI 진원 — 시안: 실제 AI 답변 서비스에는 연결하지 않는다.
-     질문을 받으면 이 페이지에 실린 공개 문답·칼럼에서 가장 가까운 자료를 찾아 '자료 안내'로 보여 준다.
-     질문은 어디에도 보내거나 저장하지 않는다.
+     AI 진원 — 기존 HQ 답변 서비스와 공개 자료 안내를 같은 디자인에서 제공한다.
+     대화는 분야별 화면 메모리에서만 유지한다. 연결 실패 시 답변을 가장하지 않는다.
   ------------------------------------------------------------------ */
   const aiChat = $('#aiChat');
   const aiDataEl = $('#aiData');
@@ -478,6 +477,22 @@
       let asked = 0;
       let busy = false;
       const say = (t) => { msg.textContent = t; };
+      const client = window.JinwonAi?.createClient({ hostname: window.location.hostname });
+      const status = $('#aiStatus');
+      const rooms = Object.fromEntries(data.topics.map(t => [t.key, { html: '', asked: 0, history: [] }]));
+      let history = [];
+      let realtime = false;
+      if (client) client.status().then(available => {
+        realtime = available;
+        status.textContent = available ? '공개 문답과 칼럼을 바탕으로 AI가 답합니다.' : '현재 공개 문답과 칼럼을 바탕으로 자료를 안내합니다. 실시간 답변은 공식 홈페이지에서 연결 상태에 따라 제공됩니다.';
+      }).catch(() => { status.textContent = '실시간 연결을 잠시 이용할 수 없습니다. 공개 문답과 칼럼에서 자료를 안내합니다.'; });
+      const setBusy = value => {
+        busy = value;
+        tabs.forEach(b => { b.disabled = value; });
+        $('#aiNew').disabled = value;
+        $('.aichat__send').disabled = value;
+        input.disabled = value;
+      };
 
       /* 질문과 자료를 글자 두 개씩 묶어 비교한다 (조사·어미가 붙어도 같은 낱말을 찾기 위해).
          기준은 '틀린 자료를 보여 주느니 못 찾았다고 말한다' — 제목에서 겹치는 낱말이 있어야 하고,
@@ -624,38 +639,61 @@
         log.appendChild(el);
         return el;
       };
-      const send = (q, ref) => {
+      const liveHTML = reply => `<span class="msg__label">${reply.kind === 'ai' ? 'AI가 생성한 안내' : '자료 안내'}</span>
+        ${reply.answer.split('\n').filter(Boolean).map(line => `<p class="msg__text">${esc(line)}</p>`).join('')}
+        ${reply.sources.length ? `<p class="msg__sub">답변에 참고한 자료</p><div class="msg__refs">${reply.sources.map(source => `<a href="${esc(source.url)}" target="_blank" rel="noopener noreferrer"><span>${esc(source.title)}</span>${ico('chev')}</a>${source.references.map(r => `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer"><span>공식 자료 · ${esc(r.title)}</span>${ico('arrow-ur')}</a>`).join('')}`).join('')}</div>` : ''}
+        ${reply.followUp ? `<p class="msg__text">${esc(reply.followUp)}</p>` : ''}
+        ${reply.needsConsultation ? '<div class="msg__acts"><a href="#consult">내 사건 상담하기</a></div>' : ''}
+        <p class="msg__date">${FINE}</p>`;
+      const send = async (q, ref) => {
         if (busy) return;
         if (!agree.checked) { say('AI 이용 안내와 질문 처리 방식을 확인하고 체크해 주세요.'); agree.focus(); return; }
         if (asked >= LIMIT) { say(`한 대화에서는 질문 ${LIMIT}개까지 안내합니다. ‘새 대화’를 눌러 다시 시작해 주세요.`); return; }
         say('');
-        busy = true;
+        setBusy(true);
         asked += 1;
         intro.hidden = true;
         const me = bubble('msg--me');
         me.textContent = q;
         me.style.scrollMarginTop = '76px';
         const wait = bubble('msg--ai msg--wait', '<i></i><i></i><i></i><span class="sr-only">자료를 찾는 중…</span>');
-        window.setTimeout(() => {
+        let reply;
+        if (realtime && client) {
+          try {
+            reply = await client.ask({ question: q, history, topic, consent: agree.checked });
+            history.push({ role: 'user', content: q }, { role: 'assistant', content: reply.answer });
+          } catch (error) {
+            say(`${error.message || '실시간 연결을 이용할 수 없습니다.'} 아래는 공개 자료 안내입니다.`);
+          }
+        }
+        try {
           const direct = ref ? byRef(ref) : null;
           const found = search(q);
           const guide = !direct && CONSULT.test(q) && (!found[0] || found[0].cover < 0.6);
           const top = direct || (found[0] && found[0].d);
           const others = found.map((r) => r.d).filter((d) => d !== top).slice(0, 2);
           wait.remove();
-          const ans = bubble('msg--ai', guide ? guideHTML() : top ? answerHTML(top, others) : emptyHTML());
-          busy = false;
+          const ans = bubble('msg--ai', reply ? liveHTML(reply) : guide ? guideHTML() : top ? answerHTML(top, others) : emptyHTML());
           /* 질문과 답이 함께 보이도록 */
           const r = ans.getBoundingClientRect();
           if (r.bottom > window.innerHeight - 24 || me.getBoundingClientRect().top < 64) me.scrollIntoView({ behavior: scrollMode, block: 'start' });
-        }, reduceMotion ? 0 : 650);
+        } finally { wait.remove(); setBusy(false); }
       };
 
       /* 분야 탭: 제목 · 설명 · 바로 물어볼 질문 · 입력 안내가 바뀐다 */
       const setTopic = (key) => {
+        if (busy || key === topic) return;
         const t = data.topics.find((x) => x.key === key);
         if (!t) return;
+        rooms[topic] = { html: log.innerHTML, asked, history };
         topic = key;
+        log.innerHTML = rooms[key].html;
+        asked = rooms[key].asked;
+        history = rooms[key].history;
+        intro.hidden = asked > 0;
+        input.value = '';
+        counter.textContent = '0 / 1,000';
+        say('');
         tabs.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.topic === key)));
         ask.textContent = `${t.label}, 무엇이 궁금하신가요?`;
         desc.textContent = t.desc;
@@ -701,6 +739,8 @@
         if (busy) return;
         log.innerHTML = '';
         asked = 0;
+        history = [];
+        rooms[topic] = { html: '', asked: 0, history: [] };
         intro.hidden = false;
         input.value = '';
         grow();

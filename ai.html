@@ -143,7 +143,7 @@
           <p class="aichat__name"><span class="aichat__logo" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg></span>AI 진원 법률 안내</p>
           <button type="button" class="aichat__new" id="aiNew">＋ 새 대화</button>
         </div>
-        <p class="aichat__status"><b>시안 안내</b>AI 답변 서비스는 아직 연결 전입니다. 지금은 진원의 공개 문답과 칼럼에서 찾은 자료로 안내하며, 질문은 어디에도 전송·저장되지 않습니다.</p>
+        <p class="aichat__status" id="aiStatus" role="status">답변 서비스 연결을 확인하고 있습니다. 공개 문답과 칼럼은 바로 확인하실 수 있습니다.</p>
         <div class="seg aichat__tabs" id="aiTabs" role="group" aria-label="질문 분야">
           <button type="button" data-topic="traffic" aria-pressed="true">교통사고</button>
           <button type="button" data-topic="industrial" aria-pressed="false">산재</button>
@@ -453,6 +453,7 @@
 </div>
 <a class="fab" id="fab" href="https://pf.kakao.com/_ZzpxnX/chat" target="_blank" rel="noopener" aria-label="카카오톡 상담"><svg class="ico ico--fill" aria-hidden="true"><use href="#i-kakao"/></svg></a>
 
+<script src="js/ai-client.js" defer></script>
 <script src="js/sub.js" defer></script>
 </body>
 </html>

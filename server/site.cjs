@@ -36,6 +36,13 @@ function createSiteHandler({ env = process.env, content = createContent({ env })
       if (route.length > 1 && route.endsWith('/')) return redirect(route.slice(0, -1) + search);
       const aliases = { '/members': '/#members', '/location': '/#location', '/consult': '/#consult' };
       if (aliases[route]) return redirect(aliases[route]);
+      if (route === '/api/ai/knowledge') {
+        const data = JSON.parse(pages['/ai'].html.match(/<script[^>]+id="aiData"[^>]*>(.*?)<\/script>/s)[1]);
+        const knowledge = data.qna.map(q => ({ id: 'question-' + q.id, title: q.q, url: seo.origin(env) + '/' + q.href.replace(/\.html(?=#|$)/, ''), topic: q.topic,
+          text: [q.summary, q.detail, ...q.checks].join('\n'), keywords: [], verifiedAt: (q.checked.match(/\d+/g) || []).join('-'),
+          references: q.sources.map(s => ({ title: s.label, url: s.url })) }));
+        return send(200, seo.json(knowledge), 'application/json; charset=utf-8', { noindex: true });
+      }
       if (route === '/robots.txt') {
         const directives = "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /review/\nDisallow: /build/\nDisallow: /server/\nDisallow: /docs/\n\nUser-agent: Yeti\nAllow: /\nDisallow: /api/\nDisallow: /review/\nDisallow: /build/\nDisallow: /server/\nDisallow: /docs/\n";
         return send(200, directives + (canIndex ? `\nSitemap: ${seo.origin(env)}/sitemap.xml\n` : '\n# Preview: HTML responses carry noindex.\n'), 'text/plain; charset=utf-8', { noindex: true });
