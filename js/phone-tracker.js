@@ -2,11 +2,11 @@
   'use strict';
   // Use the existing HQ collector; previews and local development never send events.
   if (!['www.jinwonlaw.co.kr', 'jinwonlaw.co.kr'].includes(location.hostname) || window.__jinwonPhoneTracker) return;
-  window.__jinwonPhoneTracker = '2.0.0';
+  window.__jinwonPhoneTracker = '2.0.1';
   var endpoint = 'https://jinwon-marketing-hq.vercel.app/api/collect';
   var storageKey = 'jinwon.hq.session';
   var sessionDuration = 30 * 60 * 1000;
-  var channels = ['BLOG_QUALITY', 'BLOG_MASS', 'BLOG_POWER', 'NAVER_CAFE', 'JINWON_WEB', 'TETHERBEAR_WEB'];
+  var channels = ['BLOG_QUALITY', 'BLOG_MASS', 'BLOG_POWER', 'NAVER_POWERLINK', 'NAVER_CAFE', 'JINWON_WEB', 'TETHERBEAR_WEB'];
   var state;
 
   function bounded(value, limit) {

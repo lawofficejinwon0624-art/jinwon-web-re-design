@@ -89,6 +89,23 @@ test('expired or malformed session is replaced and query fields respect the HQ c
   assert.match((await malformed.payload()).sessionId, /^[a-f0-9-]{36}$/);
 });
 
+test('all five links currently offered by HQ retain their explicit Naver channel', async () => {
+  for (const [channel, campaign, medium] of [
+    ['BLOG_QUALITY', 'jinwon_quality', 'blog'], ['BLOG_MASS', 'jinwon_mass', 'blog'],
+    ['BLOG_POWER', 'jinwon_power', 'blog'], ['NAVER_POWERLINK', 'jinwon_powerlink', 'cpc'],
+    ['NAVER_CAFE', 'jinwon_cafe', 'cafe']
+  ]) {
+    const app = browser({ search: '?utm_source=naver&utm_medium=' + medium + '&utm_campaign=' + campaign + '&jw_channel=' + channel });
+    app.click();
+    const nextPage = browser({ store: app.store });
+    nextPage.click();
+    const payload = await nextPage.payload();
+    assert.equal(payload.channelHint, channel);
+    assert.equal(payload.utm.utm_campaign, campaign);
+    assert.equal(payload.utm.utm_medium, medium);
+  }
+});
+
 test('collector and storage failures cannot block dialing; fallback fetch omits credentials', async () => {
   for (const beacon of [false, 'throw']) {
     const app = browser({ beacon, brokenStorage: true });
