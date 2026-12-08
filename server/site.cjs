@@ -35,7 +35,7 @@ function createSiteHandler({ env = process.env, content = createContent({ env })
       if (route.endsWith('.html')) return redirect((route === '/index.html' ? '/' : route.slice(0, -5)) + search);
       if (route.length > 1 && route.endsWith('/')) return redirect(route.slice(0, -1) + search);
       const aliases = { '/members': '/#members', '/location': '/#location', '/consult': '/#consult' };
-      if (aliases[route]) return redirect(aliases[route]);
+      if (aliases[route]) return redirect(aliases[route].replace('/#', '/' + search + '#'));
       if (route === '/api/ai/knowledge') {
         const data = JSON.parse(pages['/ai'].html.match(/<script[^>]+id="aiData"[^>]*>(.*?)<\/script>/s)[1]);
         const knowledge = data.qna.map(q => ({ id: 'question-' + q.id, title: q.q, url: seo.origin(env) + '/' + q.href.replace(/\.html(?=#|$)/, ''), topic: q.topic,

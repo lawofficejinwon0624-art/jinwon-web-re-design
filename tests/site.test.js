@@ -26,6 +26,22 @@ async function request(handler, url, host = 'www.jinwonlaw.co.kr', method = 'GET
   return { status: response.statusCode, headers, body };
 }
 function handler(content = source(), settings = env) { return createSiteHandler({ content, pages, env: settings }); }
+
+test('published page templates and live articles retain the HQ phone tracker', async () => {
+  for (const [route, page] of Object.entries(pages)) {
+    assert.equal((page.html.match(/src="\/js\/phone-tracker\.js"/g) || []).length, 1, route);
+  }
+  const article = await request(handler(), '/columns/test-column');
+  assert.match(article.body, /src="\/js\/phone-tracker\.js" defer/);
+});
+
+test('legacy consultation links preserve blog attribution when redirecting to the homepage', async () => {
+  for (const [path, anchor] of [['/consult', 'consult'], ['/members', 'members'], ['/location', 'location']]) {
+    const result = await request(handler(), path + '?utm_source=naver&jw_channel=BLOG_QUALITY');
+    assert.equal(result.status, 308);
+    assert.equal(result.headers.location, '/?utm_source=naver&jw_channel=BLOG_QUALITY#' + anchor);
+  }
+});
 test('server boots when the host disables synchronous require of ESM dependencies', () => {
   const result = spawnSync(process.execPath, ['--no-experimental-require-module', '-e', 'require("./api/site.js")'], { cwd: process.cwd(), encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
