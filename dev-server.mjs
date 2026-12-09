@@ -54,7 +54,7 @@ http.createServer((req, res) => {
   }
   if (url.pathname === '/api/ai/knowledge') return handleSite(req, res);
   if (url.pathname.startsWith('/api/')) return send(res, 404, 'Not found');
-  if (fs.existsSync(path.join(ROOT, 'verification', path.basename(url.pathname))) && url.pathname === '/' + path.basename(url.pathname)) return serveFile(req, res, path.join(ROOT, 'verification', path.basename(url.pathname)));
+  if (path.basename(url.pathname) && fs.existsSync(path.join(ROOT, 'verification', path.basename(url.pathname))) && url.pathname === '/' + path.basename(url.pathname)) return serveFile(req, res, path.join(ROOT, 'verification', path.basename(url.pathname)));
   if (!/^\/(?:css|js|images|videos|review)\//.test(url.pathname)) return handleSite(req, res);
   if (!['GET', 'HEAD'].includes(req.method)) return send(res, 405, 'Method not allowed', { Allow: 'GET, HEAD' });
   let rel;
