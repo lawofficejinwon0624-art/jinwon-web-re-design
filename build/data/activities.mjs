@@ -8,6 +8,12 @@ export const activitiesHead = {
 
 export const activities = [
   {
+    id: 'sitecheck', prefix: 'sitecheck-field', kind: 'field', kindLabel: '현장활동', year: '2026',
+    title: '교통사고처리특례법위반(치사) 현장 확인',
+    desc: '교통사고처리특례법위반(치사) 사건의 사고 현장을 대표변호사가 직접 찾아, 노면 상태와 도로 경사 등 사고 당시 상황을 가늠할 수 있는 현장 여건을 하나하나 확인했습니다. 수사 기록과 사진만으로는 알기 어려운 부분을 현장에서 직접 확인하고 사건을 검토합니다.',
+    photos: ['사고 지점 현장 확인', '노면 상태 및 도로 경사 확인', '통제선이 남아 있는 사고 현장'],
+  },
+  {
     id: 'busan', prefix: 'busan-field', kind: 'field', kindLabel: '현장활동', badge: '현장 검거', year: '2026',
     title: '부산 투자사기 현금 수거책 경찰 공조 현장출동 · 검거',
     desc: '신고 접수 즉시 서울에서 부산으로 출동해, 접선 장소가 보이는 곳에 자리를 잡고 경찰과 함께 투자사기일당 및 현금수거책을 검거했습니다. 서류만 검토하지 않고, 피해금이 사라지기 전에 현장에서 직접 움직입니다.',
