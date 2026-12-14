@@ -81,7 +81,7 @@
   const connection = navigator.connection;
   const conserveData = Boolean(connection?.saveData) || /(^|-)2g$/.test(connection?.effectiveType || '');
   let userPaused = reduceMotion || conserveData;
-  let videoRequested = !userPaused;
+  let videoRequested = false;
   let heroCovered = false;
 
   const syncHeroVideo = () => {
@@ -99,12 +99,27 @@
     const name = mqPortrait.matches ? 'hero-mobile' : 'hero-desktop';
     if (video.dataset.name === name && (!videoRequested || video.getAttribute('src'))) return;
     video.dataset.name = name;
-    video.poster = `videos/${name}.jpg`;
-    if (videoRequested) video.src = `videos/${name}.mp4`;
+    if (videoRequested) {
+      video.classList.remove('is-playing');
+      video.src = `videos/${name}.mp4`;
+    }
     syncHeroVideo();
   };
   if (video) {
     setHeroSource();
+    video.addEventListener('playing', () => video.classList.add('is-playing'));
+    const startVideo = () => {
+      if (userPaused || videoRequested) return;
+      videoRequested = true;
+      setHeroSource();
+    };
+    // Paint the responsive poster and consultation controls before requesting video.
+    const scheduleVideo = () => {
+      if ('requestIdleCallback' in window) window.requestIdleCallback(startVideo, { timeout: 1500 });
+      else window.setTimeout(startVideo, 200);
+    };
+    if (document.readyState === 'complete') scheduleVideo();
+    else window.addEventListener('load', scheduleVideo, { once: true });
     if (mqPortrait.addEventListener) mqPortrait.addEventListener('change', setHeroSource);
     document.addEventListener('visibilitychange', syncHeroVideo);
     if (toggle) toggle.addEventListener('click', () => {
@@ -362,9 +377,16 @@
     ticking = false;
     const y = window.scrollY;
     const vh = window.innerHeight;
+    // Read geometry together before changing styles to avoid repeated full-page layout.
+    const cover = hero ? clamp(y / (hero.offsetHeight || vh), 0, 1) : 0;
+    let theme = 'overlay';
+    if (nav) for (const s of navSections) {
+      if (s.getBoundingClientRect().top <= 30) theme = s.dataset.nav;
+    }
+    const cr = dock && consult ? consult.getBoundingClientRect() : null;
+    const atFooter = cr && footer ? footer.getBoundingClientRect().top < vh - 40 : false;
 
     if (hero) {
-      const cover = clamp(y / (hero.offsetHeight || vh), 0, 1);
       hero.style.setProperty('--cover', cover.toFixed(3));
       const covered = cover >= 1;
       if (covered !== heroCovered) {
@@ -375,17 +397,11 @@
     }
 
     if (nav) {
-      let theme = 'overlay';
-      for (const s of navSections) {
-        if (s.getBoundingClientRect().top <= 30) theme = s.dataset.nav;
-      }
       if (nav.dataset.theme !== theme) nav.dataset.theme = theme;
     }
 
-    if (dock && consult) {
-      const cr = consult.getBoundingClientRect();
+    if (cr) {
       const inConsult = cr.top < vh * 0.7 && cr.bottom > vh * 0.35;
-      const atFooter = footer ? footer.getBoundingClientRect().top < vh - 40 : false;
       const past = y > vh * 0.6;
       dock.classList.toggle('is-on', past && !inConsult && !atFooter);
       if (fab) fab.classList.toggle('is-on', past);
@@ -596,9 +612,10 @@
     const thumb = bar ? $('.hbar__thumb', bar) : null;
     const maxScroll = () => Math.max(0, rail.scrollWidth - rail.clientWidth);
     let barRaf = 0;
+    let railVisible = !('IntersectionObserver' in window);
     const paintBar = () => {
       barRaf = 0;
-      if (!bar || !thumb) return;
+      if (!bar || !thumb || !railVisible) return;
       const max = maxScroll();
       bar.hidden = max <= 4;
       if (bar.hidden) return;
@@ -608,7 +625,11 @@
       thumb.style.transform = `translateX(${((p * (1 - w)) / w) * 100}%)`;
       bar.setAttribute('aria-valuenow', String(Math.round(p * 100)));
     };
-    const sync = () => { if (!barRaf) barRaf = window.requestAnimationFrame(paintBar); };
+    const sync = () => { if (railVisible && !barRaf) barRaf = window.requestAnimationFrame(paintBar); };
+    if ('IntersectionObserver' in window) new IntersectionObserver(([entry]) => {
+      railVisible = entry.isIntersecting;
+      if (railVisible) sync();
+    }, { rootMargin: '300px 0px' }).observe(rail);
     rail.addEventListener('scroll', sync, { passive: true });
     window.addEventListener('resize', sync);
     window.addEventListener('load', sync);

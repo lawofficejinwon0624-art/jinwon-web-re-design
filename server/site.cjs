@@ -84,7 +84,12 @@ function createSiteHandler({ env = process.env, content = createContent({ env })
         }
         const category = route.match(/^\/ai\/(traffic|industrial|insurance)$/)?.[1];
         if (category) {
-          try { const total = (await content.list(1, category)).total; html = html.replace(/(<small data-column-count="[^"]+">)[^<]*(<\/small>)/, (_, start, end) => `${start}${seo.esc(seo.CATEGORIES[category])} 칼럼 ${total}편${end}`); }
+          try {
+            const { total, items } = await content.list(1, category);
+            html = html.replace(/(<small data-column-count="[^"]+">)[^<]*(<\/small>)/, (_, start, end) => `${start}${seo.esc(seo.CATEGORIES[category])} 칼럼 ${total}편${end}`);
+            const related = items.slice(0, 2).map(item => `<li><a href="/columns/${seo.esc(item.slug)}">${seo.esc(item.title)}</a></li>`).join('');
+            html = html.replace(/<!-- TOPIC-COLUMNS:START -->[\s\S]*?<!-- TOPIC-COLUMNS:END -->/, () => related ? `<section class="qa__box"><h2 class="qa__q">함께 읽을 ${seo.esc(seo.CATEGORIES[category])} 칼럼</h2><ul class="srcs">${related}</ul></section>` : '');
+          }
           catch { /* Public Q&A remains readable when the optional count is unavailable. */ }
         }
         html = seo.replaceHead(html, page.meta, options);

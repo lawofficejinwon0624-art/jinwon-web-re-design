@@ -4,6 +4,7 @@ import path from 'node:path';
 import { ROOT } from './lib.mjs';
 import seo from '../server/seo.cjs';
 import security from '../server/security.cjs';
+import { members } from './data/members.mjs';
 import { build as bundle } from 'esbuild';
 
 // Keep the current patched sanitizer/parser while avoiding Vercel's disabled
@@ -22,6 +23,12 @@ for (const file of files) {
   const description = decode(html.match(/<meta name="description" content="([^"]*)"/)[1]);
   const meta = { title, description, path: route, noindex: route === '/ai/privacy',
     breadcrumbs: route === '/' ? undefined : [{ name: '홈', path: '/' }, { name: title.split(' | ')[0], path: route }] };
+  const member = members.find(person => route === '/members/' + person.slug);
+  if (member) {
+    meta.profile = { name: member.name, role: member.role, field: member.field };
+    meta.image = '/images/members/cut/' + member.slug + '-960.webp';
+    meta.imageAlt = member.name + ' ' + member.role;
+  }
   html = seo.replaceHead(html, meta);
   // Keep authoring output inspectable with metadata and safe noindex defaults.
   fs.writeFileSync(path.join(ROOT, file), html);
@@ -43,16 +50,27 @@ if (path.dirname(output) !== ROOT || path.basename(output) !== 'public') throw n
 fs.mkdirSync(output, { recursive: true });
 // Never recursively remove user files. Replace only directories owned by this build.
 for (const dir of ['css', 'js', 'images', 'videos']) fs.cpSync(path.join(ROOT, dir), path.join(output, dir), { recursive: true });
+// Minify the shipped files only; keep readable source files for maintenance.
+for (const dir of ['css', 'js']) {
+  for (const file of fs.readdirSync(path.join(ROOT, dir))) {
+    if (!file.endsWith('.' + dir)) continue;
+    await bundle({ entryPoints: [path.join(ROOT, dir, file)], outfile: path.join(output, dir, file),
+      minify: true, bundle: false, target: 'es2020', legalComments: 'inline' });
+  }
+}
 for (const file of fs.readdirSync(path.join(ROOT, 'verification'))) fs.copyFileSync(path.join(ROOT, 'verification', file), path.join(output, file));
 fs.writeFileSync(path.join(output, '404.html'), '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>페이지를 찾을 수 없습니다 | 법률사무소 진원</title></head><body><h1>페이지를 찾을 수 없습니다</h1><p>주소가 변경되었거나 공개가 종료된 페이지입니다.</p><a href="/">홈으로</a> · <a href="/columns">진원 칼럼</a></body></html>');
 
 const routes = ['/', '/columns', '/columns/feed.xml', '/columns/:slug/card.png', '/columns/:slug', '/sitemap.xml', '/rss.xml', '/robots.txt', '/practice', '/activities', '/legal', '/members', '/members/:slug', '/location', '/consult', '/ai', '/ai/:topic', '/api/ai/knowledge'];
 const config = {
   $schema: 'https://openapi.vercel.sh/vercel.json', framework: null,
-  buildCommand: 'npm run build', outputDirectory: 'public',
+  buildCommand: 'npm run build', outputDirectory: 'public', trailingSlash: false,
   installCommand: 'npm ci --ignore-scripts',
   functions: { 'api/site.js': { maxDuration: 60, includeFiles: '{server/generated/**,assets/**,images/columns/**}' }, 'api/consult.js': { maxDuration: 15 } },
-  headers: [{ source: '/(.*)', headers: Object.entries(security.HEADERS).map(([key, value]) => ({ key, value })) }],
+  headers: [
+    { source: '/(.*)', headers: Object.entries(security.HEADERS).map(([key, value]) => ({ key, value })) },
+    { source: '/css/fonts/pretendard-v1.3.9/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+  ],
   redirects: [
     { source: '/:path*', has: [{ type: 'host', value: 'jinwonlaw.co.kr' }], destination: 'https://www.jinwonlaw.co.kr/:path*', permanent: true },
     ...files.map(file => ({ source: '/' + file, destination: seo.canonicalPath(file), permanent: true })),

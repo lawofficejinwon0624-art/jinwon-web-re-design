@@ -117,8 +117,7 @@ export function page({ file, title, desc, navKey = '', area = '', content, bodyC
   <meta name="format-detection" content="telephone=no">
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="${root}images/logo-emblem.webp">
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="${root}css/pretendard.css">
   <link rel="stylesheet" href="${root}css/style.css">
   <link rel="stylesheet" href="${root}css/sections.css">
   <link rel="stylesheet" href="${root}css/pages.css">

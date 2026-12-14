@@ -27,8 +27,7 @@
   <meta name="format-detection" content="telephone=no">
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="images/logo-emblem.webp">
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="css/pretendard.css">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/sections.css">
   <script src="js/init.js"></script>
@@ -128,7 +127,11 @@
   <!-- ===== 히어로: 삼성동 전경 오프닝 + 현장·상담 컷(1~3초 교차) ===== -->
   <section class="hero" data-nav="overlay" aria-label="법률사무소 진원">
     <div class="hero__media" aria-hidden="true">
-      <video class="hero__video" id="heroVideo" muted loop playsinline preload="metadata" poster="videos/hero-desktop.jpg"></video>
+      <picture class="hero__poster">
+        <source media="(max-width: 768px) and (orientation: portrait), (max-aspect-ratio: 3/4)" srcset="videos/hero-mobile.webp">
+        <img src="videos/hero-desktop.webp" alt="" width="1920" height="1080" fetchpriority="high" decoding="async">
+      </picture>
+      <video class="hero__video" id="heroVideo" muted loop playsinline preload="none"></video>
       <div class="hero__shade"></div>
     </div>
     <div class="hero__inner">
@@ -256,7 +259,7 @@
               <p class="fcard__no"><b>01</b>교통사고 사망 · 중상해</p>
               <h3 class="fcard__title">한 번의 사고로 누구든 가해자도, 피해자도 될 수 있습니다</h3>
               <p class="fcard__desc">어느 쪽에 서게 되든 전문적인 대응이 필요합니다. 피해자에게는 과실비율과 손해배상을, 가해자에게는 수사 대응과 형사합의를 처음부터 함께 준비합니다.</p>
-              <a class="textlink fcard__more" href="practice.html#traffic" aria-label="교통사고 업무 자세히 보기">자세히 보기<svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></a>
+              <a class="textlink fcard__more" href="practice.html#traffic">교통사고 업무 보기<svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></a>
             </div>
           </li>
 
@@ -284,7 +287,7 @@
               <p class="fcard__no"><b>02</b>산재사고 · 근재보험</p>
               <h3 class="fcard__title">산재 승인,<br>보상은 충분한가요?</h3>
               <p class="fcard__desc">산재급여와 실제 손해의 차이, 후유장해와 위자료까지 검토가 필요합니다. 재해 경위부터 보상의 범위까지 짚습니다.</p>
-              <a class="textlink fcard__more" href="practice.html#industrial" aria-label="산재 · 근재 업무 자세히 보기">자세히 보기<svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></a>
+              <a class="textlink fcard__more" href="practice.html#industrial">산재·근재 업무 보기<svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></a>
             </div>
           </li>
 
@@ -312,7 +315,7 @@
               <p class="fcard__no"><b>03</b>보험분쟁 · 손해사정</p>
               <h3 class="fcard__title">보험사의 설명,<br>그대로 받아들여야 할까요?</h3>
               <p class="fcard__desc">같은 진단이라도 보험사의 해석은 달라질 수 있습니다. 진단 근거와 약관을 함께 검토합니다.</p>
-              <a class="textlink fcard__more" href="practice.html#insurance" aria-label="보험분쟁 업무 자세히 보기">자세히 보기<svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></a>
+              <a class="textlink fcard__more" href="practice.html#insurance">보험분쟁 업무 보기<svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></a>
             </div>
           </li>
 
@@ -711,20 +714,20 @@
           </div>
           <nav class="footer__nav" aria-label="하단 메뉴">
             <div>
-              <h4>진원</h4>
+              <h3>진원</h3>
               <a href="#members">구성원 소개</a>
               <a href="#activities">진원의 활동</a>
               <a href="#practice">업무분야</a>
               <a href="#location">찾아오시는 길</a>
             </div>
             <div>
-              <h4>콘텐츠</h4>
+              <h3>콘텐츠</h3>
               <a href="legal.html">법률가이드</a>
               <a href="#journal">진원 칼럼</a>
               <a href="ai.html">AI 진원</a>
             </div>
             <div>
-              <h4>상담</h4>
+              <h3>상담</h3>
               <a href="#consult">빠른 상담신청</a>
               <a href="tel:15514308">1551-4308</a>
               <a href="https://pf.kakao.com/_ZzpxnX/chat" target="_blank" rel="noopener">카카오톡 상담</a>

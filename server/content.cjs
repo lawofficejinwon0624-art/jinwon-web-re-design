@@ -16,7 +16,8 @@ function normalize(article, detail = false) {
 function createContent({ env = process.env, fetchImpl = (...args) => fetch(...args) } = {}) {
   const base = new URL(env.HQ_CONTENT_ORIGIN || 'https://jinwon-marketing-hq.vercel.app');
   if (base.protocol !== 'https:' || base.username || base.password || base.pathname !== '/' || base.search || base.hash) throw new Error('INVALID_CONTENT_ORIGIN');
-  async function read(path, allowMissing = false) {
+  const pending = new Map();
+  async function fetchRead(path, allowMissing = false) {
     const res = await fetchImpl(base.origin + '/api/columns' + path, { redirect: 'error', signal: AbortSignal.timeout(10000), headers: { Accept: 'application/json' } });
     if (allowMissing && res.status === 404) return null;
     if (!res.ok || !res.headers.get('content-type')?.includes('application/json')) throw new Error('COLUMN_SERVICE_UNAVAILABLE');
@@ -25,6 +26,26 @@ function createContent({ env = process.env, fetchImpl = (...args) => fetch(...ar
     try { for (;;) { const { done, value } = await reader.read(); if (done) break; size += value.length; if (size > MAX_RESPONSE) { await reader.cancel(); throw new Error('CONTENT_RESPONSE_TOO_LARGE'); } chunks.push(Buffer.from(value)); } }
     finally { reader.releaseLock(); }
     return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  }
+  function read(path, allowMissing = false) {
+    const key = path + ':' + allowMissing;
+    if (pending.has(key)) return pending.get(key);
+    const result = fetchRead(path, allowMissing);
+    pending.set(key, result);
+    const clear = () => { if (pending.get(key) === result) pending.delete(key); };
+    result.then(clear, clear);
+    return result;
+  }
+  async function mapLimit(items, work, limit = 5) {
+    const results = new Array(items.length); let next = 0, stopped = false;
+    await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (!stopped) {
+        const index = next++; if (index >= items.length) break;
+        try { results[index] = await work(items[index]); }
+        catch (error) { stopped = true; throw error; }
+      }
+    }));
+    return results;
   }
   async function list(page = 1, category = '') {
     if (!Number.isInteger(page) || page < 1 || page > 5000 || (category && !Object.hasOwn(CATEGORIES, category))) throw new Error('INVALID_COLUMN_QUERY');
@@ -49,22 +70,17 @@ function createContent({ env = process.env, fetchImpl = (...args) => fetch(...ar
     return data.map(({ slug, modifiedAt }) => ({ slug, modifiedAt }));
   }
   async function latest(limit = 50) {
-    const first = await list(), out = [...first.items];
+    const first = await list();
     const target = Math.min(limit, first.total);
-    for (let page = 2; out.length < target; page++) {
-      const next = await list(page);
-      if (!next.items.length) throw new Error('INCOMPLETE_COLUMN_LIST');
-      out.push(...next.items);
-    }
-    return { total: first.total, items: out.slice(0, limit) };
+    const pageNumbers = Array.from({ length: Math.max(0, Math.ceil(target / first.pageSize) - 1) }, (_, i) => i + 2);
+    const following = await mapLimit(pageNumbers, page => list(page));
+    if (following.some(page => !page.items.length)) throw new Error('INCOMPLETE_COLUMN_LIST');
+    return { total: first.total, items: [...first.items, ...following.flatMap(page => page.items)].slice(0, limit) };
   }
   async function feed(limit = 50) {
-    const { items } = await latest(limit), articles = [];
-    for (let i = 0; i < items.length; i += 5) {
-      const batch = await Promise.all(items.slice(i, i + 5).map(item => detail(item.slug)));
-      articles.push(...batch.filter(Boolean)); // withdrawn between list and detail
-    }
-    return articles.sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+    const { items } = await latest(limit);
+    const articles = await mapLimit(items, item => detail(item.slug));
+    return articles.filter(Boolean).sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)); // withdrawn between list and detail
   }
   return { list, detail, manifest, latest, feed };
 }
