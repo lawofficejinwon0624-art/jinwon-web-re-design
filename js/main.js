@@ -9,6 +9,20 @@
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ico = (id, cls = '') => `<svg class="ico ${cls}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 
+  // Native hash navigation needs the real heights of preceding sections.
+  // Materialize them only after the visitor chooses an anchor (or opens a deep link).
+  const sheet = $('.sheet');
+  const prepareAnchor = (hash) => {
+    if (!sheet || !hash || hash === '#') return;
+    try { if (document.getElementById(decodeURIComponent(hash.slice(1)))) sheet.classList.add('is-anchor-navigation'); }
+    catch { /* An invalid fragment leaves normal browser navigation untouched. */ }
+  };
+  prepareAnchor(window.location.hash);
+  document.addEventListener('click', (event) => {
+    const href = event.target.closest('a[href^="#"]')?.getAttribute('href');
+    if (href) prepareAnchor(href);
+  }, { capture: true });
+
   /* 스크롤바를 뺀 실제 화면 폭 (가로 레일 정렬용) */
   const setVW = () => root.style.setProperty('--vw', root.clientWidth + 'px');
   setVW();
@@ -824,11 +838,11 @@
         wayfToggle.setAttribute('aria-label', stopped ? '길 안내 자동 넘김 시작' : '길 안내 자동 넘김 멈추기');
       }
     };
-    const go = (i) => {
+    const go = (i, restart = true) => {
       step = ((i % total) + total) % total;
       stage.dataset.step = String(step);
       bars.forEach((b, k) => { b.classList.remove('is-on'); b.classList.toggle('is-done', k < step); });
-      void stage.offsetWidth; // 진행 막대를 처음부터 다시 채우기 위한 강제 리플로
+      if (restart) void stage.offsetWidth; // Only restart an already visible progress animation.
       bars[step].classList.add('is-on');
       stepBtns.forEach((b, k) => { if (k === step) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
     };
@@ -856,7 +870,7 @@
     if ('IntersectionObserver' in window) {
       new IntersectionObserver((entries) => { inView = entries[entries.length - 1].isIntersecting; sync(); }, { threshold: 0.35 }).observe(stage);
     }
-    go(0);
+    go(0, false);
     sync();
   }
 

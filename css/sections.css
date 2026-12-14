@@ -634,3 +634,22 @@ html:not(.js) .fswitch { display: none; }
   .dock { display: none; }
   .fab { right: 14px; bottom: 14px; width: 48px; height: 48px; font-size: 24px; }
 }
+/* Keep every section in the HTML and accessibility tree, but defer offscreen
+   layout/paint. The browser remembers the real size after the first visit. */
+@supports (content-visibility: auto) {
+  .sheet > .results, .sheet > .focus, .sheet > .way,
+  .sheet > .members, .sheet > .acts, .sheet > .journal {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 1000px;
+  }
+  .sheet > .members { contain-intrinsic-block-size: auto 1700px; }
+  /* Resolve real section positions before an in-page navigation. */
+  .sheet.is-anchor-navigation > section { content-visibility: visible; contain-intrinsic-block-size: none; }
+  @media (max-width: 768px) {
+    .sheet > .focus, .sheet > .way, .sheet > .members { contain-intrinsic-block-size: auto 2200px; }
+    .sheet > .journal { contain-intrinsic-block-size: auto 1900px; }
+  }
+}
+@media print {
+  .sheet > section { content-visibility: visible !important; contain-intrinsic-block-size: none !important; }
+}

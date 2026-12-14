@@ -17,8 +17,8 @@ function createContent({ env = process.env, fetchImpl = (...args) => fetch(...ar
   const base = new URL(env.HQ_CONTENT_ORIGIN || 'https://jinwon-marketing-hq.vercel.app');
   if (base.protocol !== 'https:' || base.username || base.password || base.pathname !== '/' || base.search || base.hash) throw new Error('INVALID_CONTENT_ORIGIN');
   const pending = new Map();
-  async function fetchRead(path, allowMissing = false) {
-    const res = await fetchImpl(base.origin + '/api/columns' + path, { redirect: 'error', signal: AbortSignal.timeout(10000), headers: { Accept: 'application/json' } });
+  async function fetchRead(path, allowMissing = false, timeoutMs = 10000) {
+    const res = await fetchImpl(base.origin + '/api/columns' + path, { redirect: 'error', signal: AbortSignal.timeout(timeoutMs), headers: { Accept: 'application/json' } });
     if (allowMissing && res.status === 404) return null;
     if (!res.ok || !res.headers.get('content-type')?.includes('application/json')) throw new Error('COLUMN_SERVICE_UNAVAILABLE');
     if (Number(res.headers.get('content-length')) > MAX_RESPONSE) throw new Error('CONTENT_RESPONSE_TOO_LARGE');
@@ -27,10 +27,11 @@ function createContent({ env = process.env, fetchImpl = (...args) => fetch(...ar
     finally { reader.releaseLock(); }
     return JSON.parse(Buffer.concat(chunks).toString('utf8'));
   }
-  function read(path, allowMissing = false) {
-    const key = path + ':' + allowMissing;
+  function read(path, allowMissing = false, timeoutMs = 10000) {
+    if (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 10000) throw new Error('INVALID_CONTENT_TIMEOUT');
+    const key = path + ':' + allowMissing + ':' + timeoutMs;
     if (pending.has(key)) return pending.get(key);
-    const result = fetchRead(path, allowMissing);
+    const result = fetchRead(path, allowMissing, timeoutMs);
     pending.set(key, result);
     const clear = () => { if (pending.get(key) === result) pending.delete(key); };
     result.then(clear, clear);
@@ -47,9 +48,9 @@ function createContent({ env = process.env, fetchImpl = (...args) => fetch(...ar
     }));
     return results;
   }
-  async function list(page = 1, category = '') {
+  async function list(page = 1, category = '', timeoutMs = 10000) {
     if (!Number.isInteger(page) || page < 1 || page > 5000 || (category && !Object.hasOwn(CATEGORIES, category))) throw new Error('INVALID_COLUMN_QUERY');
-    const data = await read(`/public?page=${page}&category=${encodeURIComponent(category)}`);
+    const data = await read(`/public?page=${page}&category=${encodeURIComponent(category)}`, false, timeoutMs);
     if (!Array.isArray(data?.items) || !Number.isInteger(data.total) || data.total < 0 || data.total > 50000 || !Number.isInteger(data.pageSize) || data.pageSize < 1 || data.pageSize > 100 || data.page !== page || data.items.length > data.pageSize) throw new Error('INVALID_COLUMN_LIST');
     const items = data.items.map(item => normalize(item));
     if (data.total > 0 && page <= Math.ceil(data.total / data.pageSize) && !items.length) throw new Error('INCOMPLETE_COLUMN_LIST');

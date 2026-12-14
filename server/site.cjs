@@ -64,7 +64,7 @@ function createSiteHandler({ env = process.env, content = createContent({ env })
         if (!article) return errorPage(404, '칼럼을 찾을 수 없습니다', '주소가 변경되었거나 공개가 종료된 글입니다.');
         if (match[2]) return send(200, require('./card.cjs').renderCard(article), 'image/png');
         let related = [];
-        try { related = (await content.list(1, article.category)).items.filter(item => item.slug !== article.slug).slice(0, 2); } catch { /* Article availability must not depend on optional related cards. */ }
+        try { related = (await content.list(1, article.category, 1200)).items.filter(item => item.slug !== article.slug).slice(0, 2); } catch { /* Optional cards must not delay the available article for the full upstream timeout. */ }
         return send(200, await render.article(pages['/columns'].html, article, related, options));
       }
       const page = pages[route];

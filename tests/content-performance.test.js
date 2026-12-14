@@ -29,6 +29,28 @@ test('failed shared requests are removed so the next read can recover', async ()
   assert.equal(calls, 2);
 });
 
+test('a short optional read is aborted without cancelling a normal shared-path request', async () => {
+  let calls = 0, finish;
+  const gate = new Promise(resolve => { finish = resolve; });
+  const keepAlive = setTimeout(() => {}, 1000);
+  const service = createContent({ fetchImpl: async (_href, { signal }) => {
+    calls++;
+    await new Promise((resolve, reject) => {
+      signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+      gate.then(resolve);
+    });
+    return response({ items: [item(1)], page: 1, pageSize: 12, total: 1 });
+  } });
+  try {
+    const normal = service.list(1, 'traffic');
+    const optional = service.list(1, 'traffic', 10);
+    await assert.rejects(optional, { name: 'TimeoutError' });
+    finish();
+    assert.equal((await normal).items[0].slug, 'column-1');
+    assert.equal(calls, 2);
+  } finally { clearTimeout(keepAlive); }
+});
+
 test('RSS loads pages and details with bounded concurrency and excludes a withdrawn article', async () => {
   const articles = Array.from({ length: 29 }, (_, i) => item(i + 1));
   const active = { list: 0, detail: 0 }, peak = { list: 0, detail: 0 };
@@ -77,6 +99,21 @@ async function read(route, content) {
   await createSiteHandler({ env, pages, content })({ method: 'GET', url: route, headers: { host: 'www.jinwonlaw.co.kr' } }, res);
   return { body, status: res.statusCode };
 }
+
+test('related-list failure keeps the complete article and its category/language metadata', async () => {
+  const result = await read('/columns/column-1', {
+    detail: async () => item(1),
+    list: async (page, category, timeoutMs) => {
+      assert.equal(page, 1); assert.equal(category, 'traffic'); assert.equal(timeoutMs, 1200);
+      throw new Error('optional read timed out');
+    },
+  });
+  assert.equal(result.status, 200);
+  assert.match(result.body, /기록과 사실관계를 확인합니다/);
+  const graph = JSON.parse(result.body.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1])['@graph'];
+  const article = graph.find(row => row['@type'] === 'Article');
+  assert.equal(article.inLanguage, 'ko-KR'); assert.equal(article.articleSection, '교통사고');
+});
 
 test('member entities retain each published role and do not invent article review or employment', async () => {
   const { members } = await import('../build/data/members.mjs');
