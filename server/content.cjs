@@ -65,8 +65,8 @@ function createContent({ env = process.env, fetchImpl = (...args) => fetch(...ar
     if (article.slug !== slug) throw new Error('COLUMN_SLUG_MISMATCH');
     return article;
   }
-  async function manifest() {
-    const data = await read('/sitemap');
+  async function manifest(timeoutMs = 10000) {
+    const data = await read('/sitemap', false, timeoutMs);
     if (!Array.isArray(data) || data.length > 50000 || data.some(item => !validSlug(item.slug) || !validDate(item.modifiedAt)) || new Set(data.map(item => item.slug)).size !== data.length) throw new Error('INVALID_COLUMN_MANIFEST');
     return data.map(({ slug, modifiedAt }) => ({ slug, modifiedAt }));
   }

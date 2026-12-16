@@ -3,6 +3,7 @@ const seo = require('./seo.cjs');
 const { secure } = require('./security.cjs');
 const { createContent, validSlug } = require('./content.cjs');
 const render = require('./render.cjs');
+const guides = require('./column-guides.cjs');
 
 function createSiteHandler({ env = process.env, content = createContent({ env }), pages = require('./generated/pages.json') } = {}) {
   return async function site(req, res) {
@@ -55,7 +56,8 @@ function createSiteHandler({ env = process.env, content = createContent({ env })
         if ((category && !Object.hasOwn(seo.CATEGORIES, category)) || !/^[1-9]\d{0,3}$/.test(rawPage) || Number(rawPage) > 5000) return errorPage(404, '칼럼 목록을 찾을 수 없습니다', '분야와 페이지를 확인해 주세요.');
         const result = await content.list(Number(rawPage), category);
         if (result.page > 1 && !result.items.length) return errorPage(404, '칼럼 목록을 찾을 수 없습니다', '마지막 페이지를 넘어선 주소입니다.');
-        return send(200, render.listing(pages['/columns'].html, result, category, options), undefined, { noindex: Boolean(category) || result.total === 0 });
+        const topics = !category && result.page === 1 ? await guides.topicRows(content, result) : [];
+        return send(200, render.listing(pages['/columns'].html, result, category, options, topics), undefined, { noindex: Boolean(category) || result.total === 0 });
       }
       if (route.startsWith('/columns/')) {
         const match = route.match(/^\/columns\/([^/]+)(\/card\.png)?$/);
@@ -76,9 +78,11 @@ function createSiteHandler({ env = process.env, content = createContent({ env })
         catch { html = seo.replaceHead(html, page.meta, options); }
       } else {
         if (route === '/practice') {
-          // One bounded read for all areas. Keep the existing category links on failure.
-          try { html = render.practiceColumns(html, (await content.list(1, '', 1200)).items); }
-          catch { /* The practice overview can stand alone. */ }
+          // A missing optional response must not suppress the other links.
+          const [recent, published] = await Promise.allSettled([
+            content.list(1, '', 1200), content.manifest?.(1200)
+          ]);
+          html = render.practiceColumns(html, recent.value?.items || [], published.value || []);
         }
         if (route === '/ai') {
           const latest = (await content.latest(60)).items;

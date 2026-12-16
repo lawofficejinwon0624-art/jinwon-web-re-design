@@ -27,6 +27,69 @@ async function request(handler, url, host = 'www.jinwonlaw.co.kr', method = 'GET
 }
 function handler(content = source(), settings = env) { return createSiteHandler({ content, pages, env: settings }); }
 
+test('topic finder links all current columns in the first HTML with no extra detail requests', async () => {
+  const rows = Array.from({ length: 30 }, (_, i) => ({ ...baseArticle, slug: 'entry-' + i, title: '질문 <' + i + '>', category: ['traffic','industrial','insurance'][i % 3] }));
+  const data = source(rows), list = data.list, pagesRead = [];
+  data.list = (...args) => { pagesRead.push(args); return list(...args); };
+  data.detail = () => assert.fail('per-article read on index');
+  const result = await request(handler(data), '/columns');
+  assert.equal(result.status, 200);
+  const nav = result.body.match(/<nav class="topic-finder"[^>]*>([\s\S]+?)<\/nav>/)[1];
+  assert.equal((nav.match(/<details/g) || []).length, 3);
+  assert.equal((nav.match(/<li>/g) || []).length, rows.length);
+  for (const { slug } of rows) assert.ok(nav.includes('href="/columns/' + slug + '"'));
+  assert.ok(nav.includes('질문 &lt;29&gt;'));
+  assert.deepEqual(pagesRead, [[1, ''], [2, '', 1400], [3, '', 1400]]);
+  const second = await request(handler(data), '/columns?page=2');
+  assert.ok(!second.body.includes('class="topic-finder"'));
+  assert.match(second.body, /<h1[^>]*>[^<]*2페이지/);
+  const category = await request(handler(data), '/columns?category=traffic');
+  assert.ok(!category.body.includes('class="topic-finder"'));
+  assert.match(category.headers['x-robots-tag'], /^noindex/);
+  assert.ok(!category.body.includes('/columns/entry-1"'));
+});
+
+test('optional index reads are bounded, deduplicate by slug and tolerate an unavailable next page', async () => {
+  const { topicRows } = require('../server/column-guides.cjs');
+  const calls = [], second = { ...baseArticle, slug: 'column-two' };
+  const result = await topicRows({ list: async (page, category, ms) => {
+    calls.push([page, ms]);
+    if (page === 2) throw new Error('timeout');
+    return { items: [baseArticle, second] };
+  } }, { items: [baseArticle], pageSize: 12, total: 10000 });
+  assert.deepEqual(calls, [[2, 1400], [3, 1400]]);
+  assert.deepEqual(result, [baseArticle, second]);
+});
+
+test('guide is bound to a public edition, points to the matching section and preserves first publication', async () => {
+  const guides = require('../server/column-guides.json');
+  const slug = 'industrial-accident-denial-appeal', guide = guides[slug];
+  const entry = { ...baseArticle, slug, category: 'industrial', modifiedAt: guide.edition,
+    body: '## 첫 질문\n\n자료입니다.\n\n## ' + guide.section + '\n\n구체적인 자료입니다.' };
+  const site = handler(source([entry]));
+  const result = await request(site, '/columns/' + slug);
+  const revision = require('../server/column-guides.cjs').effectiveDate(entry);
+  assert.match(result.body, /class="reading-note__link" href="#section-2"/);
+  assert.ok(result.body.indexOf(guide.question) < result.body.indexOf('class="toc"'));
+  assert.ok(result.body.includes(guide.answer));
+  assert.ok(result.body.includes('"dateModified":"' + revision + '"'));
+  assert.ok(result.body.includes('"datePublished":"' + entry.publishedAt + '"'));
+  assert.ok((await request(site, '/columns')).body.includes(guide.question));
+  assert.ok((await request(site, '/sitemap.xml')).body.includes('/columns/' + slug + '</loc><lastmod>' + revision));
+  const feed = (await request(site, '/rss.xml')).body;
+  assert.ok(feed.includes(guide.answer));
+  assert.ok(feed.includes('<atom:updated>' + revision));
+  assert.ok(feed.includes('<pubDate>' + new Date(entry.publishedAt).toUTCString()));
+  const edited = handler(source([{ ...entry, modifiedAt: '2026-12-17T05:00:00.000Z' }]));
+  for (const path of ['/columns', '/columns/' + slug, '/rss.xml', '/sitemap.xml']) {
+    const { body } = await request(edited, path);
+    assert.ok(!body.includes(guide.question) && !body.includes(revision));
+  }
+  const removed = handler(source([]));
+  assert.equal((await request(removed, '/columns/' + slug)).status, 404);
+  assert.ok(!(await request(removed, '/columns')).body.includes(slug));
+});
+
 test('article JSON-LD cites displayed public documents and allowed photos, never drafts or fake domains', async () => {
   const href = 'https://www.law.go.kr/doc?part=1&no=2';
   const row = { ...baseArticle, body: '## 안내\n\n[근거](' + href + ') [반복](' + href + ') [관련](/columns/other) [주의](https://go.kr.example.org/doc) [외부](https://example.org/a)\n\n## 다음 쟁점' };
@@ -50,6 +113,24 @@ test('the collection points to a list that reflects only the articles shown on t
   assert.equal(list.numberOfItems, 1);
   assert.equal(list.itemListElement[0].url, env.SITE_URL + '/columns/test-column');
 });
+test('practice highlights a live edition only and tolerates a failed optional manifest', async () => {
+  const slug = 'industrial-accident-denial-appeal';
+  const { edition, question } = require('../server/column-guides.json')[slug];
+  const recent = [{ ...baseArticle, slug: 'recent', category: 'industrial' }];
+  const articles = source(recent);
+  articles.manifest = async ms => {
+    assert.equal(ms, 1200);
+    return [{ slug, modifiedAt: edition }];
+  };
+  const pinned = await request(handler(articles), '/practice');
+  assert.ok(pinned.body.includes(question));
+  assert.ok(pinned.body.includes('/columns/recent'));
+  articles.manifest = async () => { throw Error('not available'); };
+  const fallback = await request(handler(articles), '/practice');
+  assert.equal(fallback.status, 200);
+  assert.ok(!fallback.body.includes(question) && fallback.body.includes('/columns/recent'));
+});
+
 test('practice links recent public articles in the correct area, with a working overview on failure', async () => {
   const articles = ['traffic','industrial','insurance'].map(category => ({ ...baseArticle, slug: category + '-entry', category, title: '자료 <예시> & 안내' }));
   const { body } = await request(handler(source(articles)), '/practice');
