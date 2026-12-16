@@ -27,6 +27,53 @@ async function request(handler, url, host = 'www.jinwonlaw.co.kr', method = 'GET
 }
 function handler(content = source(), settings = env) { return createSiteHandler({ content, pages, env: settings }); }
 
+test('article JSON-LD cites displayed public documents and allowed photos, never drafts or fake domains', async () => {
+  const href = 'https://www.law.go.kr/doc?part=1&no=2';
+  const row = { ...baseArticle, body: '## 안내\n\n[근거](' + href + ') [반복](' + href + ') [관련](/columns/other) [주의](https://go.kr.example.org/doc) [외부](https://example.org/a)\n\n## 다음 쟁점' };
+  const { body } = await request(handler(source([row])), '/columns/test-column');
+  const graph = JSON.parse(body.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1])['@graph'];
+  const article = graph.find(item => item['@type'] === 'Article');
+  assert.deepEqual(article.citation, [{ '@type': 'CreativeWork', url: href }]);
+  assert.equal(article.url, env.SITE_URL + '/columns/test-column');
+  assert.equal(article.abstract, row.excerpt);
+  assert.equal(article.image.length, 2);
+  assert.ok(article.image[1].endsWith('/images/columns/traffic-road.webp'));
+  assert.ok(body.includes('href="https://www.law.go.kr/doc?part=1&amp;no=2"'));
+  const plain = await request(handler(source([{ ...row, body: '글 본문' }])), '/columns/test-column');
+  assert.doesNotMatch(plain.body, /"citation":/);
+});
+test('the collection points to a list that reflects only the articles shown on that page', async () => {
+  const { body } = await request(handler(), '/columns');
+  const graph = JSON.parse(body.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1])['@graph'];
+  const list = graph.find(item => item['@type'] === 'ItemList');
+  assert.equal(graph.find(item => item['@type'] === 'CollectionPage').mainEntity['@id'], list['@id']);
+  assert.equal(list.numberOfItems, 1);
+  assert.equal(list.itemListElement[0].url, env.SITE_URL + '/columns/test-column');
+});
+test('practice links recent public articles in the correct area, with a working overview on failure', async () => {
+  const articles = ['traffic','industrial','insurance'].map(category => ({ ...baseArticle, slug: category + '-entry', category, title: '자료 <예시> & 안내' }));
+  const { body } = await request(handler(source(articles)), '/practice');
+  for (const item of articles) assert.ok(body.includes('href="/columns/' + item.slug + '">자료 &lt;예시&gt; &amp; 안내</a>'));
+  const down = await request(handler({list: async () => { throw Error('unavailable'); }}), '/practice');
+  assert.equal(down.status, 200);
+  assert.ok(down.body.includes('/columns?cat=traffic'));
+  assert.ok(!down.body.includes('traffic-entry'));
+});
+test('related articles include older neighbours and avoid inline links and cross-category duplication', () => {
+  const rows = ['a','b','c','d','e'].map(slug => ({ ...baseArticle, slug }));
+  const article = { ...rows[2], body: '[참고](/columns/a)' };
+  assert.deepEqual(render.relatedColumns(article, [{ ...rows[0], category: 'industrial', slug: 'other' }, ...rows]).map(r => r.slug), ['d','b']);
+});
+test('deployed pages use the multi-size firm icon and nonempty image alternatives', () => {
+  const ico = fs.readFileSync('public/favicon.ico');
+  assert.equal(ico.readUInt16LE(2), 1);
+  assert.deepEqual([ico[6], ico[22], ico[38]], [32,48,96]);
+  for (const [route, page] of Object.entries(pages)) {
+    assert.match(page.html, /rel="icon" href="\/favicon\.ico"/, route);
+    for (const [img] of page.html.matchAll(/<img\b[^>]*>/g)) assert.match(img, /\balt="[^"]+"/, route + img.slice(0,80));
+  }
+});
+
 test('published page templates and live articles retain the HQ phone tracker', async () => {
   for (const [route, page] of Object.entries(pages)) {
     assert.equal((page.html.match(/src="\/js\/phone-tracker\.js"/g) || []).length, 1, route);

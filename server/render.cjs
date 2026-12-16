@@ -22,8 +22,28 @@ async function article(template, item, related, options) {
   const content = `<article class="art" data-nav="light"><div class="container"><nav class="crumbs" aria-label="현재 위치"><a href="/">홈</a><i aria-hidden="true">/</i><a href="/columns">진원 칼럼</a><i aria-hidden="true">/</i><a href="/columns?category=${esc(item.category)}">${esc(CATEGORIES[item.category])}</a></nav><header class="art__head"><p class="art__cat tone--${tones[item.category]}"><span class="ttag">${esc(CATEGORIES[item.category])}</span><span class="art__brand">JINWON JOURNAL</span></p><h1 class="art__title">${esc(item.title)}</h1><p class="art__deck">${esc(item.excerpt)}</p><p class="art__meta"><span>${item.author === NAME ? '<a href="/#members">' + NAME + '</a>' : esc(item.author)}</span><time datetime="${esc(item.publishedAt)}">발행 ${esc(date(item.publishedAt))}</time>${item.modifiedAt !== item.publishedAt ? `<time datetime="${esc(item.modifiedAt)}">수정 ${esc(date(item.modifiedAt))}</time>` : ''}</p></header><div class="art__grid"><aside class="toc" aria-label="이 글에서 살펴볼 내용"><p class="toc__title">이 글에서 살펴볼 내용</p><ol class="toc__list">${rendered.headings.map((heading, i) => `<li><a href="#${heading.id}" data-toc="${heading.id}"><b>${String(i + 1).padStart(2, '0')}</b><span>${heading.title}</span></a></li>`).join('')}</ol></aside><div class="prose">${rendered.html}</div></div><div class="artcta reveal"><div><h2 class="artcta__title">당신의 상황에는,<br>당신만의 답이 필요합니다.</h2><p>이 글은 일반적인 법률 정보이며 개별 사건의 결과를 보장하지 않습니다. 구체적인 사실관계와 적용 법령에 따라 판단이 달라질 수 있습니다.</p></div><a class="btn btn--primary" href="#consult">내 사건 상담하기</a></div>${related.length ? `<section class="related" aria-label="함께 읽으면 좋은 이야기"><div class="related__head"><h2 class="h-lg reveal">함께 읽으면 좋은 이야기</h2><a class="textlink reveal" href="/columns">칼럼 목록으로</a></div><div class="journal__grid journal__grid--2">${related.map(row => card(row)).join('')}</div></section>` : ''}</div></article>`;
   const title = (item.seoTitle || item.title) + ' | ' + NAME;
   return pageFrom(template, content, { title, description: item.seoDescription || item.excerpt || item.title, path: route,
-    article: item, image: route + '/card.png?v=' + encodeURIComponent(item.modifiedAt),
+    article: item, sources: rendered.sources, photos: rendered.images,
+    image: route + '/card.png?v=' + encodeURIComponent(item.modifiedAt),
     breadcrumbs: [{ name: '홈', path: '/' }, { name: '진원 칼럼', path: '/columns' }, { name: item.title, path: route }] }, options);
+}
+// Use the existing category response. Include a neighbouring edition so older
+// columns keep incoming links instead of every article pointing to the same pair.
+function relatedColumns(article, items) {
+  const same = items.filter(row => row.category === article.category);
+  const i = same.findIndex(row => row.slug === article.slug);
+  const others = same.filter(row => row.slug !== article.slug);
+  const adjacent = i < 0 ? others.at(-1) : same[i + 1] || same[i - 1];
+  const ordered = [...new Set([adjacent, ...others].filter(Boolean))];
+  const inline = new Set([...article.body.matchAll(/\]\(\/columns\/([a-z0-9-]+)[)#?]/g)].map(m => m[1]));
+  return ordered.filter(row => !inline.has(row.slug)).slice(0, 2);
+}
+function practiceColumns(html, items) {
+  return html.replace(/<!-- PRACTICE-COLUMNS:(traffic|industrial|insurance) -->/g, (_, category) => {
+    const rows = items.filter(row => row.category === category).slice(0, 2);
+    if (!rows.length) return '';
+    const links = rows.map(row => `<li><a href="/columns/${esc(row.slug)}">${esc(row.title)}</a></li>`).join('');
+    return `<nav aria-label="${esc(CATEGORIES[category])} 최신 칼럼"><ul class="srcs">${links}</ul></nav>`;
+  });
 }
 function homepage(template, items, options, meta) {
   return replaceHead(template.replace(/<!-- HOME_COLUMNS:START -->[\s\S]*?<!-- HOME_COLUMNS:END -->/, () => `<!-- HOME_COLUMNS:START -->${items.slice(0, 3).map(item => card(item, true)).join('')}<!-- HOME_COLUMNS:END -->`), meta, options);
@@ -56,4 +76,4 @@ async function rss(articles, pathname, env) {
   if (Buffer.byteLength(xml) >= 9.5 * 1024 * 1024) throw new Error('RSS_TOO_LARGE');
   return xml;
 }
-module.exports = { card, listing, article, homepage, updateAi, sitemap, rss };
+module.exports = { card, listing, article, relatedColumns, practiceColumns, homepage, updateAi, sitemap, rss };

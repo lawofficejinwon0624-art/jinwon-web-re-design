@@ -14,7 +14,8 @@ const routes = getTransformedRoutes(config);
 assert.equal(routes.error, null, JSON.stringify(routes.error));
 assert.equal(config.outputDirectory, 'public');
 const publicFiles = fs.readdirSync('public', { recursive: true }).filter(value => fs.statSync(path.join('public', value)).isFile());
-assert.ok(publicFiles.every(file => /^(?:css[\\/]|js[\\/]|images[\\/]|videos[\\/]|404\.html$|indexnow-key\.txt$|naver[a-f0-9]+\.html$|google[a-f0-9]+\.html$)/.test(file)), 'Non-public source entered output');
+assert.ok(publicFiles.every(file => /^(?:css[\\/]|js[\\/]|images[\\/]|videos[\\/]|404\.html$|favicon\.ico$|indexnow-key\.txt$|naver[a-f0-9]+\.html$|google[a-f0-9]+\.html$)/.test(file)), 'Non-public source entered output');
+assert.ok(fs.readFileSync('public/favicon.ico').equals(fs.readFileSync('favicon.ico')), 'Missing or stale site icon');
 for (const [route, page] of Object.entries(pages)) {
   assert.equal((page.html.match(/<h1\b/g) || []).length, 1, route);
   assert.match(page.html, /rel="canonical"/);

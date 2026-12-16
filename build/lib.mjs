@@ -116,7 +116,7 @@ export function page({ file, title, desc, navKey = '', area = '', content, bodyC
   <!-- SEO:END -->
   <meta name="format-detection" content="telephone=no">
   <meta name="theme-color" content="#ffffff">
-  <link rel="icon" href="${root}images/logo-emblem.webp">
+  <link rel="icon" href="${root}favicon.ico" sizes="32x32 48x48 96x96">
   <link rel="stylesheet" href="${root}css/pretendard.css">
   <link rel="stylesheet" href="${root}css/style.css">
   <link rel="stylesheet" href="${root}css/sections.css">

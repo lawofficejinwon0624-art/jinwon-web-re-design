@@ -48,6 +48,7 @@ fs.writeFileSync(path.join(generated, 'pages.json'), JSON.stringify(pages));
 const output = path.join(ROOT, 'public');
 if (path.dirname(output) !== ROOT || path.basename(output) !== 'public') throw new Error('UNSAFE_OUTPUT_PATH');
 fs.mkdirSync(output, { recursive: true });
+fs.copyFileSync(path.join(ROOT, 'favicon.ico'), path.join(output, 'favicon.ico'));
 // Never recursively remove user files. Replace only directories owned by this build.
 for (const dir of ['css', 'js', 'images', 'videos']) fs.cpSync(path.join(ROOT, dir), path.join(output, dir), { recursive: true });
 // Minify the shipped files only; keep readable source files for maintenance.

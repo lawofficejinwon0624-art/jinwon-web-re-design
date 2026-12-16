@@ -8,7 +8,7 @@ const shot = (a, cap, n) => {
   const s = imgSize(rel);
   return `<figure class="shot" style="--ar:${(s.w / s.h).toFixed(3)}">
               <a class="shot__img" href="{{root}}${rel}" data-shot data-cap="${esc(cap)}" aria-label="${esc(cap)} — 사진 크게 보기">
-                <img src="{{root}}${rel}" alt="" width="${s.w}" height="${s.h}" loading="lazy" decoding="async">
+                <img src="{{root}}${rel}" alt="${esc(cap)}" width="${s.w}" height="${s.h}" loading="lazy" decoding="async">
               </a>
               <figcaption>${esc(cap)}</figcaption>
             </figure>`;

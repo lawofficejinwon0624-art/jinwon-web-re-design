@@ -21,20 +21,23 @@ function organization(base) {
     address: { '@type': 'PostalAddress', streetAddress: '영동대로 607, 랜드마크빌딩 6층', addressLocality: '강남구', addressRegion: '서울특별시', postalCode: '06087', addressCountry: 'KR' },
     sameAs: ['https://blog.naver.com/tele4n', 'https://www.instagram.com/jinwon_lawfirm/', 'https://www.youtube.com/@법률사무소진원'] };
 }
-function structured({ title, description, path = '/', article, image, breadcrumbs, items, profile }, base) {
+function structured({ title, description, path = '/', article, image, breadcrumbs, items, profile, sources = [], photos = [] }, base) {
   const url = base + path;
   const graph = [organization(base), { '@type': 'WebSite', '@id': base + '/#website', name: NAME, url: base + '/', inLanguage: 'ko-KR', publisher: { '@id': base + '/#organization' } },
     { '@type': profile ? 'ProfilePage' : items ? 'CollectionPage' : 'WebPage', '@id': url + '#webpage', url, name: title, description, inLanguage: 'ko-KR', isPartOf: { '@id': base + '/#website' }, publisher: { '@id': base + '/#organization' },
       ...(breadcrumbs?.length ? { breadcrumb: { '@id': url + '#breadcrumb' } } : {}),
-      ...(profile || article ? { mainEntity: { '@id': url + (profile ? '#person' : '#article') } } : {}) }];
+      ...(profile || article || items?.length ? { mainEntity: { '@id': url + (profile ? '#person' : article ? '#article' : '#list') } } : {}) }];
   if (profile) graph.push({ '@type': 'Person', '@id': url + '#person', name: profile.name, jobTitle: profile.role,
     description: profile.field, url, image, mainEntityOfPage: { '@id': url + '#webpage' } });
-  if (article) graph.push({ '@type': 'Article', '@id': url + '#article', headline: article.title, description,
-    image: [image], datePublished: article.publishedAt, dateModified: article.modifiedAt,
+  if (article) graph.push({ '@type': 'Article', '@id': url + '#article', url, headline: article.title, description,
+    ...(article.excerpt ? { abstract: article.excerpt } : {}),
+    ...(sources.length ? { citation: sources.map(url => ({ '@type': 'CreativeWork', url })) } : {}),
+    image: [image, ...photos.map(src => base + src)], datePublished: article.publishedAt, dateModified: article.modifiedAt,
     author: article.author === NAME ? { '@id': base + '/#organization' } : { '@type': 'Person', name: article.author },
     publisher: { '@id': base + '/#organization' }, mainEntityOfPage: { '@id': url + '#webpage' }, inLanguage: 'ko-KR', articleSection: CATEGORIES[article.category] });
   if (breadcrumbs?.length) graph.push({ '@type': 'BreadcrumbList', '@id': url + '#breadcrumb', itemListElement: breadcrumbs.map((item, i) => ({ '@type': 'ListItem', position: i + 1, name: item.name, item: base + item.path })) });
-  if (items?.length) graph.push({ '@type': 'ItemList', itemListElement: items.map((item, i) => ({ '@type': 'ListItem', position: i + 1, name: item.title, url: base + '/columns/' + encodeURIComponent(item.slug) })) });
+  if (items?.length) graph.push({ '@type': 'ItemList', '@id': url + '#list', numberOfItems: items.length,
+    itemListElement: items.map((item, i) => ({ '@type': 'ListItem', position: i + 1, name: item.title, url: base + '/columns/' + encodeURIComponent(item.slug) })) });
   return { '@context': 'https://schema.org', '@graph': graph };
 }
 function head(meta, { env = process.env, canIndex = false } = {}) {

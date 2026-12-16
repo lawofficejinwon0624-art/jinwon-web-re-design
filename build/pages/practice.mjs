@@ -31,7 +31,7 @@ const AREAS = [
       ],
     },
     cards: [
-      { tone: 'photo', img: 'images/activities/yesan-field-1.webp', title: '사고현장 즉시 출동 · 증거보전', quote: '사고 직후의 현장 증거가 배상액을 결정합니다.' },
+      { tone: 'photo', img: 'images/activities/yesan-field-1.webp', alt: '예산 사고 지점 및 주변 시야 확인', title: '사고현장 즉시 출동 · 증거보전', quote: '사고 직후의 현장 증거가 배상액을 결정합니다.' },
       { tone: 'grey', title: '과실비율 이의 및 재산정', quote: '80:20이 20:80이 된 것은 우연이 아닙니다.', viz: ['ratio'] },
       { tone: 'sky', title: '후유장해 · 일실수입 정밀 산정', quote: '상해급수 7급 → 5급 인정', viz: ['grade', '7급', '5급'] },
       { tone: 'grey', title: '형사합의 및 민사 손해배상 병행', quote: '21년 경력 손해사정사와 변호사가 한 팀으로 움직입니다.', viz: ['track', '형사합의', '민사 손해배상'] },
@@ -47,7 +47,7 @@ const AREAS = [
       { tone: 'grey', title: '산재 신청 · 불승인 재심 대응', quote: '산재 불승인 처분 취소 · 요양 승인', viz: ['stamp', '불승인', '요양 승인'] },
       { tone: 'sky', title: '장해등급 판정 이의 및 재평가', quote: '산재급여와 실제 손해의 차이, 후유장해와 위자료까지 검토가 필요합니다.', viz: ['gap', '산재급여', '실제 손해'] },
       { tone: 'dark', title: '근재보험 초과손해 청구', quote: '근재보험 초과손해 1.2억 원 추가 청구 인용', viz: ['stack', '산재보험', '+1.2억 원', '근재보험 초과손해'] },
-      { tone: 'photo', img: 'images/industrial-scene.webp', title: '사업주 상대 손해배상 병행', quote: '산재 승인만으로는 손해가 다 메워지지 않습니다.' },
+      { tone: 'photo', img: 'images/industrial-scene.webp', alt: '산업재해 발생 현장 예시', title: '사업주 상대 손해배상 병행', quote: '산재 승인만으로는 손해가 다 메워지지 않습니다.' },
     ],
     result: { label: '진원의 대응 범위', big: '산재 · 근재', text: '산재 신청부터 추가 손해 검토까지', cta: '산재·근재 상담 신청' },
     more: { cat: 'industrial', catLabel: '산재사고 칼럼', qnaLabel: '산재사고 공개 문답' },
@@ -75,7 +75,7 @@ const AREAS = [
 ];
 
 const card = (c, i) => `<div class="card card--${c.tone} reveal"${delay(i % 2)}>
-            ${c.img ? `<img class="card__bg" src="{{root}}${c.img}" alt="" loading="lazy" decoding="async">` : ''}
+            ${c.img ? `<img class="card__bg" src="{{root}}${c.img}" alt="${esc(c.alt)}" loading="lazy" decoding="async">` : ''}
             <h3 class="card__title">${esc(c.title)}</h3>
             <p class="card__quote">${esc(c.quote)}</p>
             ${c.viz ? `<div class="card__viz">${VIZ[c.viz[0]](...c.viz.slice(1))}</div>` : ''}
@@ -127,6 +127,7 @@ const core = (a) => {
           <a class="golink" href="{{root}}columns.html?cat=${a.more.cat}"><span class="golink__ico">${ico('book')}</span><span><b>${esc(a.more.catLabel)}</b><small>사건의 쟁점부터 놓치기 쉬운 권리까지</small></span>${ico('chev')}</a>
           <a class="golink" href="{{root}}ai/${a.more.cat}.html"><span class="golink__ico">${ico('spark')}</span><span><b>${esc(a.more.qnaLabel)}</b><small>공식 자료에 근거해 정리한 문답</small></span>${ico('chev')}</a>
         </div>
+        <!-- PRACTICE-COLUMNS:${a.more.cat} -->
       </div>
     </section>`;
 };

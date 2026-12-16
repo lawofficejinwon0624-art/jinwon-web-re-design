@@ -17,7 +17,7 @@ const otherCard = (m, i) => {
   const k = m.photo.w / 100;
   return `<a class="member reveal"${delay(i % 4, 0.06)} href="{{root}}members/${m.slug}.html">
             <div class="mphoto" style="${photoStyle(m.photo)}">
-              <img src="{{root}}images/members/cut/${m.slug}-960.webp" srcset="${srcset(m.slug)}" sizes="(max-width: 860px) calc(${(k * 0.5).toFixed(2)} * (100vw - 60px)), ${Math.round(k * 235)}px" alt="" width="${m.photo.width}" height="${m.photo.height}" loading="lazy" decoding="async">
+              <img src="{{root}}images/members/cut/${m.slug}-960.webp" srcset="${srcset(m.slug)}" sizes="(max-width: 860px) calc(${(k * 0.5).toFixed(2)} * (100vw - 60px)), ${Math.round(k * 235)}px" alt="${esc(m.name)} ${esc(m.role)}" aria-hidden="true" width="${m.photo.width}" height="${m.photo.height}" loading="lazy" decoding="async">
             </div>
             <p class="member__name"><strong>${esc(m.name)}</strong>${esc(m.role)}</p>
             <p class="member__field">${esc(m.field)}</p>

@@ -24,6 +24,7 @@ async function renderMarkdown(article, { env = process.env, absolute = false } =
   const { Marked } = await import('marked');
   let headingNumber = 0;
   const headings = [];
+  const sources = new Set(), images = new Set();
   const photos = article.bodyImages?.length ? article.bodyImages : [1, 3].map(n => ({ afterHeading: n, src: cover(article), caption: '이해를 돕기 위해 제작한 이미지입니다.' }));
   const parser = new Marked({ gfm: true, breaks: false, renderer: {
     html() { return ''; },
@@ -50,15 +51,21 @@ async function renderMarkdown(article, { env = process.env, absolute = false } =
     transformTags: {
       a(tagName, attributes) {
         let href = link(attributes.href, env);
+        // Only identify public primary sources actually linked in the article.
+        if (href.startsWith('https://')) {
+          const url = new URL(href);
+          if (/(?:^|\.)go\.kr$/.test(url.hostname) && url.pathname !== '/') sources.add(href);
+        }
         if (absolute && href) href = new URL(href, origin(env) + '/columns/' + article.slug).href;
         return { tagName, attribs: href ? { href, rel: 'noopener noreferrer' } : {} };
       },
       img(tagName, attributes) {
         const src = Object.hasOwn(IMAGES, attributes.src) ? attributes.src : '';
+        if (src) images.add(src);
         return { tagName, attribs: { ...attributes, src: absolute && src ? origin(env) + src : src, alt: attributes.alt?.trim() || IMAGES[src] || article.title } };
       },
     },
   }).replace(/<table>/g, '<div class="tablewrap"><table>').replace(/<\/table>/g, '</table></div>');
-  return { html, headings };
+  return { html, headings, sources: [...sources], images: [...images] };
 }
 module.exports = { IMAGES, cover, link, renderMarkdown };
