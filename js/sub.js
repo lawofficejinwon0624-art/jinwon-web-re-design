@@ -152,6 +152,37 @@
     });
   }
 
+  // Keep the full role guides readable if scripts are disabled.
+  const roleTabs = $('.property-tabs');
+  if (roleTabs) {
+    const tabs = $$('button', roleTabs);
+    const choose = (index) => {
+      tabs.forEach((tab, i) => {
+        const active = i === index;
+        tab.setAttribute('aria-selected', String(active));
+        tab.tabIndex = active ? 0 : -1;
+        document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
+      });
+    };
+    roleTabs.setAttribute('role', 'tablist');
+    tabs.forEach((tab, i) => {
+      const panel = document.getElementById(tab.getAttribute('aria-controls'));
+      tab.setAttribute('role', 'tab');
+      panel.setAttribute('role', 'tabpanel');
+      panel.setAttribute('aria-labelledby', tab.id);
+      panel.tabIndex = 0;
+      tab.addEventListener('click', () => choose(i));
+      tab.addEventListener('keydown', (event) => {
+        const next = { ArrowLeft: (i + tabs.length - 1) % tabs.length, ArrowRight: (i + 1) % tabs.length, Home: 0, End: tabs.length - 1 };
+        if (!Object.hasOwn(next, event.key)) return;
+        event.preventDefault();
+        choose(next[event.key]);
+        tabs[next[event.key]].focus();
+      });
+    });
+    choose(0);
+    roleTabs.hidden = false;
+  }
   /* 글 옆 목차 (칼럼 · 공개 문답) */
   const tocLinks = $$('.toc a[data-toc]');
   if (tocLinks.length) addSpy(tocLinks, 'toc', { offset: () => Math.max(170, window.innerHeight * 0.33) });

@@ -27,6 +27,136 @@ async function request(handler, url, host = 'www.jinwonlaw.co.kr', method = 'GET
 }
 function handler(content = source(), settings = env) { return createSiteHandler({ content, pages, env: settings }); }
 
+test('home keeps traffic first, with six accessible links and no script required to find real estate', async () => {
+  const home = (await request(handler(), '/')).body;
+  const selector = home.match(/<nav class="area-tabs"[\s\S]*?<\/nav>/)[0];
+  assert.deepEqual([...selector.matchAll(/data-area="([^"]+)"/g)].map(m => m[1]),
+    ['traffic', 'industrial', 'insurance', 'criminal', 'redevelopment', 'eviction']);
+  assert.match(selector, /data-area="traffic" aria-current="true"/);
+  assert.match(home, /진실의 근원에서,/);
+  assert.match(home, /최선의 결과를 만듭니다/);
+  const practice = (await request(handler(), '/practice')).body;
+  assert.ok(practice.indexOf('id="traffic"') < practice.indexOf('class="property-entry"'));
+  for (const slug of ['real-estate', 'redevelopment', 'eviction']) {
+    for (const body of [home, practice]) assert.ok(body.includes('href="/practice/' + slug + '"'));
+  }
+});
+
+test('both property fields expose full decks and deep links from the home and practice pages', async () => {
+  const site = handler();
+  const home = (await request(site, '/')).body;
+  const practice = (await request(site, '/practice')).body;
+  for (const [key, sections] of Object.entries({
+    redevelopment: ['allocation', 'valuation', 'tenant', 'assembly', 'residents'],
+    eviction: ['complaint', 'injunction', 'deposit', 'enforcement', 'response'],
+  })) {
+    const path = '/practice/' + key;
+    const detail = (await request(site, path)).body;
+    const homeDeck = home.split('id="preview-' + key + '"')[1].split('</article>')[0];
+    const practiceDeck = practice.split('id="' + key + '"')[1].split('</section>')[0];
+    for (const deck of [homeDeck, practiceDeck]) {
+      assert.equal((deck.match(/\bwork-card reveal\b/g) || []).length, 4);
+      assert.equal((deck.match(/\bwork-action reveal\b/g) || []).length, 1);
+      assert.ok(deck.split('<div class="bento__grid">')[0].includes('href="' + path + '#' + sections.at(-1) + '"'));
+      assert.ok(deck.includes('src="/images/practice/' + key + '.webp"'));
+      assert.match(deck, /예시 이미지/);
+      for (const id of [...sections, 'documents', 'consult']) {
+        assert.ok(deck.includes('href="' + path + '#' + id + '"'), path + '#' + id);
+        assert.equal(detail.split('id="' + id + '"').length, 2, path + '#' + id);
+      }
+    }
+    assert.ok(fs.existsSync('public/images/practice/' + key + '.webp'));
+  }
+});
+
+test('property pages have canonical URLs, valid references, share images and a preview index guard', async () => {
+  const site = handler();
+  const sitemap = (await request(site, '/sitemap.xml')).body;
+  const config = require('../vercel.json');
+  const titles = new Set(), descriptions = new Set();
+  for (const slug of ['real-estate', 'redevelopment', 'eviction']) {
+    const route = '/practice/' + slug;
+    const url = env.SITE_URL + route;
+    const { body, status, headers } = await request(site, route + '?utm_source=test');
+    assert.equal(status, 200);
+    assert.match(headers['x-robots-tag'], /^index,/);
+    assert.equal((body.match(/<h1\b/g) || []).length, 1);
+    assert.ok(body.includes(`rel="canonical" href="${url}"`));
+    assert.ok(body.includes(`property="og:url" content="${url}"`));
+    assert.ok(body.includes(`property="og:image" content="${env.SITE_URL}/images/property/${slug}.png"`));
+    assert.match(body, /id="consultForm"/);
+    assert.doesNotMatch(body, /data-key="traffic"|교통사고 맞춤 상담하기/);
+    assert.ok(Buffer.byteLength(body) < 2000000);
+    const graph = JSON.parse(body.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1])['@graph'];
+    const entity = kind => graph.find(n => n['@type'] === kind);
+    assert.equal(entity('Service').provider['@id'], entity('LegalService')['@id']);
+    assert.equal(entity('WebPage').mainEntity['@id'], entity('Service')['@id']);
+    assert.equal(entity('BreadcrumbList').itemListElement.at(-1).item, url);
+    assert.ok(entity('Service').serviceType.length >= 4);
+    const card = fs.readFileSync('public/images/property/' + slug + '.png');
+    assert.deepEqual([card.readUInt32BE(16),card.readUInt32BE(20)], [1200,630]);
+    titles.add(entity('WebPage').name);
+    descriptions.add(entity('WebPage').description);
+    assert.equal(sitemap.split('<loc>' + url + '</loc>').length, 2);
+    assert.equal((await request(site, route + '.html')).headers.location, route);
+    assert.ok(config.rewrites.some(r => r.source === route && r.destination === '/api/site?route=' + route));
+    const preview = await request(site, route, 'localhost:4173');
+    assert.match(preview.headers['x-robots-tag'], /^noindex/);
+    assert.match(preview.body, /name="robots" content="noindex, follow"/);
+  }
+  assert.equal(titles.size, 3);
+  assert.equal(descriptions.size, 3);
+  assert.equal((await request(site, '/practice/missing')).status, 404);
+});
+
+test('residents and owners can read guidance without the client bundle or HQ', async () => {
+  const site = handler({});
+  const hub = await request(site, '/practice/real-estate');
+  for (const role of ['owner','tenant','lessor','project']) assert.ok(hub.body.includes('id="case-' + role + '"'));
+  assert.ok(hub.body.includes('/practice/redevelopment#residents'));
+  const {body} = await request(site, '/practice/redevelopment');
+  assert.match(body, /id="residents"/);
+  assert.match(body, /주거이전비/);
+  assert.match(body, /분양신청서/);
+  assert.match(body, /임대차계약서/);
+  assert.match(body, /재건축사업에서의 매도청구/);
+  const eviction = (await request(site, '/practice/eviction')).body;
+  assert.match(eviction, /href="#response"/);
+  assert.match(eviction, /건물 인도 소장/);
+  assert.match(eviction, /점유이전금지가처분 결정문/);
+});
+
+test('property articles use public HQ general only and preserve page boundaries and other fields', async () => {
+  const rows = [
+    { ...baseArticle, category: 'general', slug: 'first', title: '재개발 이주 안내' },
+    { ...baseArticle, category: 'general', slug: 'general', title: '일반 계약 상담' },
+    { ...baseArticle, category: 'general', slug: 'second', title: '명도 소송 자료' },
+    { ...baseArticle, category: 'general', slug: 'property-custom', title: '세입자 상담' },
+  ];
+  const client = createContent({fetchImpl: async url => {
+    const u = new URL(url);
+    const page = Number(u.searchParams.get('page'));
+    const detail = rows.find(r => u.pathname.endsWith('/' + r.slug));
+    if (!detail) assert.equal(u.searchParams.get('category'), 'general');
+    return Response.json(detail || { page, pageSize: 2, total: rows.length, items: rows.slice(2 * page - 2, 2 * page) });
+  }});
+  const filtered = await client.list(1, 'property');
+  assert.equal(filtered.total, 3);
+  assert.deepEqual(filtered.items.map(r => r.slug), ['first', 'second']);
+  assert.deepEqual((await client.list(2, 'property')).items.map(r => r.slug), ['property-custom']);
+  assert.deepEqual((await client.list(1, 'general')).items.map(r => r.slug), ['general']);
+  assert.equal((await client.detail('property-custom')).category, 'property');
+  const index = await request(handler(client), '/columns?category=property');
+  assert.equal(index.status, 200);
+  assert.match(index.body, /부동산·도시정비 칼럼/);
+  assert.match(index.body, /href="\/columns\/second"/);
+  assert.doesNotMatch(index.body, /href="\/columns\/general"/);
+  assert.match(index.headers['x-robots-tag'], /^noindex/);
+  const empty = await request(handler(), '/columns?category=property');
+  assert.ok(empty.body.includes('href="/practice/redevelopment"'));
+  assert.ok(!empty.body.includes('href="/columns/test-column"'));
+});
+
 test('topic finder links all current columns in the first HTML with no extra detail requests', async () => {
   const rows = Array.from({ length: 30 }, (_, i) => ({ ...baseArticle, slug: 'entry-' + i, title: '질문 <' + i + '>', category: ['traffic','industrial','insurance'][i % 3] }));
   const data = source(rows), list = data.list, pagesRead = [];

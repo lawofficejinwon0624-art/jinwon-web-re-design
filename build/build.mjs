@@ -5,6 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, page } from './lib.mjs';
 import practice from './pages/practice.mjs';
+import { property, homeFields } from './pages/property.mjs';
+import { buildPropertyArt } from './property-art.mjs';
 import members from './pages/members.mjs';
 import activities from './pages/activities.mjs';
 import legal from './pages/legal.mjs';
@@ -14,7 +16,13 @@ import policies from './pages/policies.mjs';
 
 // Policy samples are local review artifacts, never deployment output.
 const reviewPages = process.env.VERCEL ? [] : policies();
-const pages = [...practice(), ...members(), ...activities(), ...legal(), ...columns(), ...ai(), ...reviewPages];
+buildPropertyArt();
+const homePath = path.join(ROOT, 'index.html');
+const home = fs.readFileSync(homePath, 'utf8');
+const marker = /<!-- PROPERTY:START -->[\s\S]*?<!-- PROPERTY:END -->/;
+if (!marker.test(home)) throw new Error('Missing homepage property selector');
+fs.writeFileSync(homePath, home.replace(marker, () => `<!-- PROPERTY:START -->\n${homeFields()}\n        <!-- PROPERTY:END -->`));
+const pages = [...practice(), ...property(), ...members(), ...activities(), ...legal(), ...columns(), ...ai(), ...reviewPages];
 const made = new Set();
 let bytes = 0;
 for (const p of pages) {

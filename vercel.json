@@ -97,6 +97,21 @@
       "permanent": true
     },
     {
+      "source": "/practice/real-estate.html",
+      "destination": "/practice/real-estate",
+      "permanent": true
+    },
+    {
+      "source": "/practice/redevelopment.html",
+      "destination": "/practice/redevelopment",
+      "permanent": true
+    },
+    {
+      "source": "/practice/eviction.html",
+      "destination": "/practice/eviction",
+      "permanent": true
+    },
+    {
       "source": "/members/hong-seonghun.html",
       "destination": "/members/hong-seonghun",
       "permanent": true
@@ -239,6 +254,18 @@
     {
       "source": "/api/ai/knowledge",
       "destination": "/api/site?route=/api/ai/knowledge"
+    },
+    {
+      "source": "/practice/real-estate",
+      "destination": "/api/site?route=/practice/real-estate"
+    },
+    {
+      "source": "/practice/redevelopment",
+      "destination": "/api/site?route=/practice/redevelopment"
+    },
+    {
+      "source": "/practice/eviction",
+      "destination": "/api/site?route=/practice/eviction"
     }
   ]
 }

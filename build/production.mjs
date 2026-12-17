@@ -5,6 +5,7 @@ import { ROOT } from './lib.mjs';
 import seo from '../server/seo.cjs';
 import security from '../server/security.cjs';
 import { members } from './data/members.mjs';
+import { overview, propertyPages, propertyFile } from './data/property.mjs';
 import { build as bundle } from 'esbuild';
 
 // Keep the current patched sanitizer/parser while avoiding Vercel's disabled
@@ -15,6 +16,7 @@ await bundle({ entryPoints: [path.join(ROOT, 'node_modules/sanitize-html/index.j
 
 const decode = value => value.replace(/&(amp|quot|lt|gt|#39);/g, (_, c) => ({ amp: '&', quot: '"', lt: '<', gt: '>', '#39': "'" }[c]));
 const files = ['index.html', 'practice.html', 'activities.html', 'legal.html', 'columns.html', 'ai.html',
+  ...propertyPages.map(propertyFile),
   ...['members', 'ai'].flatMap(dir => fs.readdirSync(path.join(ROOT, dir)).filter(name => name.endsWith('.html')).map(name => dir + '/' + name))];
 const pages = {};
 for (const file of files) {
@@ -23,6 +25,15 @@ for (const file of files) {
   const description = decode(html.match(/<meta name="description" content="([^"]*)"/)[1]);
   const meta = { title, description, path: route, noindex: route === '/ai/privacy',
     breadcrumbs: route === '/' ? undefined : [{ name: '홈', path: '/' }, { name: title.split(' | ')[0], path: route }] };
+  const field = propertyPages.find(item => file === propertyFile(item));
+  if (field) {
+    meta.breadcrumbs = [{ name: '홈', path: '/' }, { name: '업무분야', path: '/practice' },
+      ...(field === overview ? [] : [{ name: overview.name, path: seo.canonicalPath(propertyFile(overview)) }]),
+      { name: field.name, path: route }];
+    meta.service = { name: field.name, types: field.services };
+    meta.image = '/images/property/' + field.id + '.png';
+    meta.imageAlt = field.name + ' · ' + field.art;
+  }
   const member = members.find(person => route === '/members/' + person.slug);
   if (member) {
     meta.profile = { name: member.name, role: member.role, field: member.field };
@@ -63,6 +74,7 @@ for (const file of fs.readdirSync(path.join(ROOT, 'verification'))) fs.copyFileS
 fs.writeFileSync(path.join(output, '404.html'), '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>페이지를 찾을 수 없습니다 | 법률사무소 진원</title></head><body><h1>페이지를 찾을 수 없습니다</h1><p>주소가 변경되었거나 공개가 종료된 페이지입니다.</p><a href="/">홈으로</a> · <a href="/columns">진원 칼럼</a></body></html>');
 
 const routes = ['/', '/columns', '/columns/feed.xml', '/columns/:slug/card.png', '/columns/:slug', '/sitemap.xml', '/rss.xml', '/robots.txt', '/practice', '/activities', '/legal', '/members', '/members/:slug', '/location', '/consult', '/ai', '/ai/:topic', '/api/ai/knowledge'];
+routes.push(...propertyPages.map(item => seo.canonicalPath(propertyFile(item))));
 const config = {
   $schema: 'https://openapi.vercel.sh/vercel.json', framework: null,
   buildCommand: 'npm run build', outputDirectory: 'public', trailingSlash: false,

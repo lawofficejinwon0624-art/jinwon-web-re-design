@@ -106,6 +106,17 @@ export function page({ file, title, desc, navKey = '', area = '', content, bodyC
   };
   const nav = markCurrent(shell(PARTS.nav).replace('data-theme="overlay"', 'data-theme="light"'), root, navKey);
   const menu = markCurrent(shell(PARTS.menu), root, navKey);
+  let consultation = includeConsult ? shell(PARTS.consult) : '';
+  let dock = shell(PARTS.dock);
+  if (bodyClass === 'property-page') {
+    consultation = consultation
+      .replace(/(<h2\b[^>]*>).*?(<\/h2>)/, '$1부동산 상담,<br>지금 물어보세요.$2')
+      .replace(/(<p class="consult__desc[^>]*>).*?(<\/p>)/, '$1어떤 통지를 받으셨나요? 정해진 기한이나 이주 일정이 있다면 함께 알려주세요.$2')
+      .replace('변호사·손해사정사 동시 검토', '사건과 관련 자료 검토');
+    dock = dock.replace(/(class="dock__bar"[^>]*aria-label=")[^"]*"/, `$1${esc(area)} 상담 신청하기"`)
+      .replace(/<span class="dock__line[^>]*>[^<]*<\/span>\s*/g, '')
+      .replace('id="dockText" aria-hidden="true">', `id="dockText" aria-hidden="true"><span class="dock__line is-on">${esc(area)} 상담하기</span>`);
+  }
   const html = `<!doctype html>
 <html lang="ko">
 <head>
@@ -121,7 +132,7 @@ export function page({ file, title, desc, navKey = '', area = '', content, bodyC
   <link rel="stylesheet" href="${root}css/style.css">
   <link rel="stylesheet" href="${root}css/sections.css">
   <link rel="stylesheet" href="${root}css/pages.css">
-  <script src="${root}js/init.js"></script>
+  ${navKey === 'practice' ? `<link rel="stylesheet" href="${root}css/property.css">\n  ` : ''}<script src="${root}js/init.js"></script>
 </head>
 <body class="sub${bodyClass ? ' ' + bodyClass : ''}" data-root="${root}"${area ? ` data-area="${esc(area)}"` : ''}>
 <a class="skip" href="#main">본문 바로가기</a>
@@ -141,12 +152,12 @@ ${withSizes(content).split('{{root}}').join(root)}
 <!-- PAGE_CONTENT:END -->
 </div>
 
-${includeConsult ? shell(PARTS.consult) : ''}
+${consultation}
 
 ${shell(PARTS.footer)}
 </main>
 
-${shell(PARTS.dock)}
+${dock}
 
 ${file === 'ai.html' ? `<script src="${root}js/ai-client.js" defer></script>` : ''}
 <script src="${root}js/sub.js" defer></script>

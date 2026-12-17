@@ -147,7 +147,7 @@
   const rot = $('#rot');
   if (rot) {
     const word = $('.rot__w', rot);
-    const words = ['교통사고', '산업재해', '보험금 분쟁'];
+    const words = ['교통사고', '산업재해', '보험금 분쟁', '재개발·재건축', '명도·가처분', '형사사건'];
     let i = 0;
     const fit = () => { rot.style.width = `${word.offsetWidth + 28}px`; };
     (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(fit);
@@ -221,6 +221,8 @@
       items: ['조사 동석 · 의견서 제출', '구속영장 실질심사 대응', '공판 변론 · 양형자료', '수사 초기 진술 전략', '디지털 증거 분석', '피해자 국선 대리'],
       icons: ['users', 'shield', 'doc', 'chat', 'search', 'shield'],
     },
+    redevelopment: { kind: 'property', name: '재개발·재건축', short: '재개발·재건축', title: '분양신청과 이주 일정 확인' },
+    eviction: { kind: 'property', name: '명도·가처분', short: '명도·가처분', title: '점유 현황과 인도 절차 검토' },
     unknown: { kind: 'unknown', name: '잘 모르겠어요', short: '' },
   };
 
@@ -287,17 +289,17 @@
         <p class="bento__fine">* 사건 결과는 개별 사안의 사실관계에 따른 것으로 동일한 결과를 보장하지 않습니다.</p>`;
     },
     support(a) {
-      return `${headHTML(a.name, a.title, a.desc)}
+      return `${headHTML('04 · ' + a.name, a.title, a.desc)}
         <div class="bento__grid bento__grid--3">
           ${a.items.map((t, i) => `<div class="mini reveal" style="--d:${(i * 0.07).toFixed(2)}s"><span class="mini__ico">${ico(a.icons[i])}</span><h3 class="mini__title">${t}</h3></div>`).join('')}
           ${ctaCardHTML(0.2)}
         </div>`;
     },
     unknown() {
-      const axes = ['traffic', 'industrial', 'insurance'].map((k, i) => {
+      const axes = Object.keys(AREAS).filter(k => k !== 'unknown').map((k, i) => {
         const a = AREAS[k];
         return `<button type="button" class="mini mini--btn reveal" style="--d:${(i * 0.07).toFixed(2)}s" data-area="${k}">
-            <span class="mini__no">${a.no}</span>
+            <span class="mini__no">${String(i + 1).padStart(2, '0')}</span>
             <span><span class="mini__title">${a.name}</span><span class="mini__sub">${a.title}</span></span>
           </button>`;
       }).join('');
@@ -318,49 +320,100 @@
 
   const panel = $('#bentoPanel');
   const consultArea = $('#consultArea');
-  let currentArea = 'traffic';
+  const consultDesc = $('.consult__desc');
+  const usualDesc = consultDesc?.textContent;
+  const fieldSection = $('#practice');
+  const dockText = $('#dockText');
+  const dockLink = $('.dock__bar');
+  const defaultDockLabel = dockLink?.getAttribute('aria-label');
+  const showDockArea = (key) => {
+    if (!dockText || !dockLink || (dockText.dataset.selected || '') === key) return;
+    if (key) {
+      dockText.dataset.selected = key;
+      dockLink.setAttribute('aria-label', key + ' 신청하기');
+    } else {
+      delete dockText.dataset.selected;
+      dockLink.setAttribute('aria-label', defaultDockLabel);
+    }
+  };
+  const fieldLabel = () => ({ traffic: '교통사고', insurance: '보험분쟁', unknown: '내 사건' }[currentArea] || AREAS[currentArea].short) + ' 상담';
+  const previews = $$('.field-preview');
+  let currentArea = $('#areaTabs [aria-current]')?.dataset.area || 'traffic';
   let userPicked = false;   /* 방문자가 분야를 직접 골랐는지 (하단 상담 바가 그 선택을 덮어쓰지 않도록) */
 
   const paintArea = (key) => {
     const a = AREAS[key];
+    // The property decks are server-rendered. Reset their animations on exit
+    // so revisiting a field behaves like rendering the other practice areas.
+    for (const deck of previews) {
+      const active = deck.id === 'preview-' + key;
+      if (!active && deck.hidden) continue;
+      deck.hidden = !active;
+      if (active) observeReveals(deck);
+      else {
+        for (const el of $$('.reveal', deck)) {
+          revealIO?.unobserve(el);
+          el.classList.remove('is-in');
+        }
+      }
+    }
+    panel.hidden = a.kind === 'property';
+    if (panel.hidden) return;
     panel.innerHTML = renderers[a.kind](a);
     observeReveals(panel);
     observeCounts(panel);
     observeVideos(panel);
   };
-  const setArea = (key, { animate = true, picked = false } = {}) => {
+  const setArea = (key, { picked = false } = {}) => {
     const a = AREAS[key];
     if (!a || !panel) return;
     currentArea = key;
-    $$('.chip[data-area], #areaTabs [data-area]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.area === key)));
+    $$('#areaTabs [data-area]').forEach((b) => {
+      if (b.dataset.area === key) b.setAttribute('aria-current', 'true');
+      else b.removeAttribute('aria-current');
+    });
     if (picked) {
+      if (consultDesc) consultDesc.textContent = a.kind === 'property'
+        ? '최근에 받은 통지나 계약 내용, 이주 또는 인도 일정을 간단히 알려주세요.' : usualDesc;
+      if (userPicked) showDockArea(fieldLabel());
       if (consultArea) {
         consultArea.hidden = !a.short;
         consultArea.textContent = a.short ? `선택하신 분야 · ${a.short}` : '';
       }
     }
-    if (!animate || reduceMotion) { paintArea(key); return; }
-    panel.classList.add('is-swapping');
-    setTimeout(() => {
-      paintArea(key);
-      panel.classList.remove('is-swapping');
-    }, 220);
+    paintArea(key);
   };
 
   if (panel) {
-    paintArea(currentArea);
+    const linkedDeck = () => previews.find(el => '#' + el.id === location.hash);
+    const openLinkedDeck = () => {
+      const deck = linkedDeck();
+      if (!deck) return false;
+      userPicked = true;
+      setArea(deck.id.slice('preview-'.length), { picked: true });
+      // A fragment pointing to a hidden deck needs a scroll after activation.
+      deck.scrollIntoView({ behavior: 'instant' });
+      return true;
+    };
+    if (!openLinkedDeck()) paintArea(currentArea);
+    window.addEventListener('hashchange', openLinkedDeck);
     document.addEventListener('click', (e) => {
       const b = e.target.closest('[data-area]');
       if (!b) return;
-      const fromPick = b.dataset.from === 'pick';
+      // Keep native link navigation for a second click, modifiers and no-JS readers.
+      if (b.tagName === 'A') {
+        if (e.ctrlKey || e.shiftKey || e.altKey || e.metaKey || e.button !== 0 || b.dataset.area === currentArea) return;
+        e.preventDefault();
+      }
       userPicked = true;
       setArea(b.dataset.area, { picked: true });
-      if (fromPick) {
-        const target = $('#practice');
-        window.setTimeout(() => {
-          const y = target.getBoundingClientRect().top + window.scrollY - 76;
-          window.scrollTo({ top: y, behavior: reduceMotion ? 'auto' : 'smooth' });
-        }, 60);
+      // Restore the selected deck after following a card and coming back.
+      if (AREAS[currentArea].kind === 'property' || linkedDeck()) {
+        const hash = AREAS[currentArea].kind === 'property' ? '#preview-' + currentArea : '#practice';
+        history.replaceState(history.state, '', hash);
+      }
+      if ($('#fieldPanels').getBoundingClientRect().top > window.innerHeight * .65 || !b.isConnected) {
+        $('#pick').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
       }
     });
   }
@@ -395,9 +448,10 @@
     const cover = hero ? clamp(y / (hero.offsetHeight || vh), 0, 1) : 0;
     let theme = 'overlay';
     if (nav) for (const s of navSections) {
-      if (s.getBoundingClientRect().top <= 30) theme = s.dataset.nav;
+      if (s.getBoundingClientRect().top <= 45) theme = s.dataset.nav;
     }
     const cr = dock && consult ? consult.getBoundingClientRect() : null;
+    const fieldBox = !userPicked && fieldSection?.getBoundingClientRect();
     const atFooter = cr && footer ? footer.getBoundingClientRect().top < vh - 40 : false;
 
     if (hero) {
@@ -415,6 +469,7 @@
     }
 
     if (cr) {
+      if (fieldBox) showDockArea(fieldBox.top < vh * .5 && fieldBox.bottom > vh * .35 ? fieldLabel() : '');
       const inConsult = cr.top < vh * 0.7 && cr.bottom > vh * 0.35;
       const past = y > vh * 0.6;
       dock.classList.toggle('is-on', past && !inConsult && !atFooter);
@@ -588,12 +643,11 @@
   /* ------------------------------------------------------------------
      하단 상담 바: 주력 분야 문구가 3초마다 아래에서 위로 넘어감
   ------------------------------------------------------------------ */
-  const dockBar = dock ? $('.dock__bar', dock) : null;
   const dockLines = dock ? $$('.dock__line', dock) : [];
   let dockIdx = 0;
   if (dockLines.length > 1) {
     window.setInterval(() => {
-      if (document.hidden || !dock.classList.contains('is-on')) return;
+      if (document.hidden || dockText?.dataset.selected || !dock.classList.contains('is-on')) return;
       const cur = dockLines[dockIdx];
       dockIdx = (dockIdx + 1) % dockLines.length;
       const next = dockLines[dockIdx];
@@ -608,11 +662,11 @@
       }, 650);
     }, 3000);
   }
-  if (dockBar) {
-    dockBar.addEventListener('click', () => {
+  if (dockLink) {
+    dockLink.addEventListener('click', () => {
       /* 분야를 따로 고르지 않은 방문자는, 누른 순간 보이던 문구의 분야로 상담을 접수 */
-      const key = dockLines[dockIdx] && dockLines[dockIdx].dataset.key;
-      if (!userPicked && key) setArea(key, { picked: true, animate: false });
+      const key = dockText?.dataset.selected ? currentArea : dockLines[dockIdx]?.dataset.key;
+      if (!userPicked && key) setArea(key, { picked: true });
     });
   }
 

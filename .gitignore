@@ -16,6 +16,7 @@ member-photo-test/
 review/
 public/
 server/generated/
+/images/property/
 
 # 사이트에서 더 이상 쓰지 않는 예전 이미지
 /images/traffic-scene.webp

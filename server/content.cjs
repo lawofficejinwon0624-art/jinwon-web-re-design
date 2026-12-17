@@ -8,7 +8,11 @@ function validDate(value) { return typeof value === 'string' && /^\d{4}-\d{2}-\d
 function normalize(article, detail = false) {
   if (!article || !validSlug(article.slug) || !text(article.title) || !Object.hasOwn(CATEGORIES, article.category) || !validDate(article.publishedAt) || !validDate(article.modifiedAt) || (detail && typeof article.body !== 'string')) throw new Error('INVALID_COLUMN_DATA');
   if (detail && article.body.length > 200000) throw new Error('COLUMN_TOO_LARGE');
-  return { ...article, title: text(article.title, 500), excerpt: text(article.excerpt), author: text(article.author, 200) || '법률사무소 진원',
+  // HQ currently accepts four categories. Partition only its public general
+  // rows, using the same stable label on cards, articles, feeds and listings.
+  const isProperty = article.category === 'general' && (article.slug.startsWith('property-') ||
+    /재개발|재건축|정비사업|점유이전금지|명도(?:소송|분쟁|절차|집행|가처분)|부동산인도|건물인도/.test(article.title.replace(/\s+/g, '')));
+  return { ...article, category: isProperty ? 'property' : article.category, title: text(article.title, 500), excerpt: text(article.excerpt), author: text(article.author, 200) || '법률사무소 진원',
     seoTitle: text(article.seoTitle, 500), seoDescription: text(article.seoDescription), cardTitle: text(article.cardTitle, 150), cardSubtitle: text(article.cardSubtitle, 250),
     ...(detail ? { body: text(article.body, 200000) } : {}),
     bodyImages: Array.isArray(article.bodyImages) ? article.bodyImages.slice(0, 12).filter(p => p && Number.isInteger(p.afterHeading) && p.afterHeading > 0 && p.afterHeading <= 100).map(p => ({ afterHeading: p.afterHeading, src: text(p.src, 300), alt: text(p.alt, 500), caption: text(p.caption, 1000) })) : [] };
@@ -48,14 +52,29 @@ function createContent({ env = process.env, fetchImpl = (...args) => fetch(...ar
     }));
     return results;
   }
-  async function list(page = 1, category = '', timeoutMs = 10000) {
-    if (!Number.isInteger(page) || page < 1 || page > 5000 || (category && !Object.hasOwn(CATEGORIES, category))) throw new Error('INVALID_COLUMN_QUERY');
+  async function upstreamPage(page, category, timeoutMs) {
     const data = await read(`/public?page=${page}&category=${encodeURIComponent(category)}`, false, timeoutMs);
     if (!Array.isArray(data?.items) || !Number.isInteger(data.total) || data.total < 0 || data.total > 50000 || !Number.isInteger(data.pageSize) || data.pageSize < 1 || data.pageSize > 100 || data.page !== page || data.items.length > data.pageSize) throw new Error('INVALID_COLUMN_LIST');
     const items = data.items.map(item => normalize(item));
     if (data.total > 0 && page <= Math.ceil(data.total / data.pageSize) && !items.length) throw new Error('INCOMPLETE_COLUMN_LIST');
-    if (new Set(items.map(item => item.slug)).size !== items.length || items.some(item => category && item.category !== category)) throw new Error('INVALID_COLUMN_LIST');
+    if (new Set(items.map(item => item.slug)).size !== items.length || data.items.some(item => category && item.category !== category)) throw new Error('INVALID_COLUMN_LIST');
     return { ...data, items };
+  }
+  async function list(page = 1, category = '', timeoutMs = 10000) {
+    if (!Number.isInteger(page) || page < 1 || page > 5000 || (category && !Object.hasOwn(CATEGORIES, category))) throw new Error('INVALID_COLUMN_QUERY');
+    if (category !== 'property' && category !== 'general') return upstreamPage(page, category, timeoutMs);
+    // Filter before pagination. Only these two filters need extra pages, and
+    // they share one request deadline instead of renewing it for each page.
+    const end = Date.now() + timeoutMs;
+    const first = await upstreamPage(1, 'general', timeoutMs);
+    const { pageSize } = first;
+    const count = Math.ceil(first.total / pageSize);
+    if (count > 4000) throw new Error('INVALID_COLUMN_LIST');
+    const rest = await mapLimit(Array.from({ length: Math.max(0, count - 1) }, (_, i) => i + 2),
+      n => upstreamPage(n, 'general', end - Date.now()));
+    const rows = [first, ...rest].flatMap(p => p.items).filter(row => row.category === category);
+    const unique = [...new Map(rows.map(row => [row.slug, row])).values()];
+    return { items: unique.slice((page - 1) * pageSize, page * pageSize), pageSize, page, total: unique.length };
   }
   async function detail(slug) {
     if (!validSlug(slug)) return null;

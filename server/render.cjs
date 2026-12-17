@@ -2,7 +2,7 @@
 const { NAME, CATEGORIES, esc, json, date, origin, replaceHead } = require('./seo.cjs');
 const { cover, IMAGES, renderMarkdown } = require('./markdown.cjs');
 const guides = require('./column-guides.cjs');
-const tones = { traffic: 'blue', industrial: 'orange', insurance: 'green', general: 'grey' };
+const tones = { traffic: 'blue', industrial: 'orange', insurance: 'green', property: 'teal', general: 'grey' };
 function card(item, home = false) {
   return `<a class="post ${home ? '' : 'post--text'} tone--${tones[item.category]} reveal" href="/columns/${esc(item.slug)}" data-cat="${esc(item.category)}"><div class="post__body"><span class="${home ? 'post__cat' : 'ttag'}">${esc(CATEGORIES[item.category])}</span><h3 class="post__title">${esc(item.title)}</h3><p class="post__sum">${esc(item.excerpt)}</p><p class="post__date"><time datetime="${esc(item.publishedAt)}">${esc(date(item.publishedAt))}</time></p></div>${home ? `<div class="post__img"><img src="${esc(cover(item))}" alt="${esc(IMAGES[cover(item)])}" width="1600" height="900" loading="lazy" decoding="async"></div>` : ''}</a>`;
 }
@@ -13,25 +13,32 @@ function listing(template, result, category, options, topics = []) {
   const pages = Math.max(1, Math.ceil(result.total / result.pageSize)), current = result.page;
   const url = (page, cat = category) => '/columns' + (page > 1 || cat ? '?' + new URLSearchParams({ ...(cat ? { category: cat } : {}), ...(page > 1 ? { page: String(page) } : {}) }).toString() : '');
   const name = category ? CATEGORIES[category] + ' 칼럼' : '진원 칼럼';
-  const subject = category ? name : '교통사고·산재·보험금 분쟁 칼럼';
+  const subject = category ? name : '교통사고·산재·보험금·부동산 칼럼';
   const pageLabel = current > 1 ? ` · ${current}페이지` : '';
   const title = subject + pageLabel + ' | ' + NAME;
   const description = category || current > 1
     ? `${subject} ${current}페이지. ${result.items.slice(0, 2).map(item => item.title).join(' / ') || '법률사무소 진원에서 발행하는 글입니다.'}`
-    : '교통사고 합의와 경찰조사, 산재 신청과 불승인, 질병 진단비 지급거절까지. 법률사무소 진원의 분야별 질문에서 내 사건에 필요한 서류와 대응 순서를 찾아보세요.';
-  const intro = category || current > 1 ? '읽고 싶은 글을 선택하거나 분야를 바꿔서 더 찾아보세요.' : '사고 뒤 합의부터 산재 신청, 진단비 지급거절까지. 지금 내 상황에서 무엇을 먼저 확인할지 찾아보세요.';
+    : '교통사고 합의와 경찰조사, 산재 신청, 진단비 지급거절에 관한 칼럼과 부동산·도시정비 업무 안내에서 내 사건에 필요한 서류와 대응 순서를 찾아보세요.';
+  const intro = category === 'property' ? '분양신청과 이주, 건물 인도와 점유관계에 관한 자료를 찾아보세요.'
+    : category || current > 1 ? '읽고 싶은 글을 선택하거나 분야를 바꿔서 더 찾아보세요.' : '사고 뒤 합의부터 산재 신청, 보험금과 부동산 분쟁까지. 내 상황에서 무엇을 먼저 확인할지 찾아보세요.';
   const filters = [['', '전체'], ...Object.entries(CATEGORIES)].map(([key, label]) =>
-    `<a class="fchip" href="${esc(url(1, key))}"${key === category ? ' aria-current="page" aria-pressed="true"' : ''}>${esc(label)}${key === category ? `<b>${result.total}</b>` : ''}</a>`).join('');
+    `<a class="fchip" href="${esc(url(1, key))}"${key === category ? ' aria-current="page" aria-pressed="true"' : ''}>${esc(label)}${key === category && result.total ? `<b>${result.total}</b>` : ''}</a>`).join('');
   const content = `<section class="phead" data-nav="light"><div class="container">
     <p class="eyebrow">진원 칼럼</p><h1 class="phead__title">${esc(subject + pageLabel)}</h1>
     <p class="lead">${esc(intro)}</p></div></section>
     <section class="clist" data-nav="light"><div class="container">
     ${guides.topicIndex(topics)}
-    <h2 class="clist__title">${current === 1 ? '최신 칼럼' : '칼럼 목록'}</h2>
+    <h2 class="clist__title">${category === 'property' && !result.total ? '분야별 안내' : current === 1 ? '최신 칼럼' : '칼럼 목록'}</h2>
     <nav class="cfilter" aria-label="칼럼 분야 고르기">${filters}</nav>
+    ${category === 'property' ? `<nav class="column-practice" aria-label="부동산 관련 업무">
+      <a href="/practice/real-estate">부동산·도시정비 상담 안내</a>
+      <a href="/practice/redevelopment">재개발·재건축 업무 안내</a>
+      <a href="/practice/redevelopment#residents">이주 안내문을 받은 입주민이라면</a>
+      <a href="/practice/eviction#documents">명도·가처분 준비자료</a>
+    </nav>` : ''}
     <div class="journal__grid" id="colGrid" data-server-list>${result.items.map(item => card(item)).join('')}</div>
-    ${result.total === 0 ? '<p class="lead">이 분야의 공개 칼럼을 준비하고 있습니다.</p>' : ''}
-    <nav class="column-pagination" aria-label="칼럼 페이지">${current > 1 ? `<a class="btn btn--soft" rel="prev" href="${esc(url(current - 1))}">이전</a>` : ''}<span aria-current="page">${current} / ${pages} 페이지</span>${current < pages ? `<a class="btn btn--soft" rel="next" href="${esc(url(current + 1))}">다음</a>` : ''}</nav></div></section>`;
+    ${result.total === 0 ? '<p class="lead">이 분야의 공개 칼럼을 준비하고 있습니다.</p>' : `
+    <nav class="column-pagination" aria-label="칼럼 페이지">${current > 1 ? `<a class="btn btn--soft" rel="prev" href="${esc(url(current - 1))}">이전</a>` : ''}<span aria-current="page">${current} / ${pages} 페이지</span>${current < pages ? `<a class="btn btn--soft" rel="next" href="${esc(url(current + 1))}">다음</a>` : ''}</nav>`}</div></section>`;
   return pageFrom(template, content, { title, description, path: url(current), noindex: Boolean(category) || result.total === 0, items: result.items,
     breadcrumbs: [{ name: '홈', path: '/' }, { name, path: url(current) }] }, options);
 }

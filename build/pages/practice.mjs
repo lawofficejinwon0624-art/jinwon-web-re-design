@@ -1,6 +1,9 @@
-// 업무분야 페이지 — 홈의 업무분야 카드(js/main.js 의 AREAS)와 같은 문구·그래픽을 네 분야 모두 펼쳐 보여 준다
+// 업무분야 페이지 — 홈과 같은 문구·그래픽을 여섯 분야 모두 펼쳐 보여 준다
 // 문구 출처: 기존 사이트 업무분야 페이지. 이혼·가사, 상속은 뺐고 형사일반 + 성범죄는 '형사사건'으로 묶었다.
 import { esc, ico, fico, delay, pageHead } from '../lib.mjs';
+import { fields } from '../data/property.mjs';
+import { propertyDeck } from './property-cards.mjs';
+import { propertyEntry } from './property.mjs';
 
 const VIZ = {
   ratio: () => `<div class="vz vz-ratio">
@@ -135,7 +138,7 @@ const core = (a) => {
 const support = (a) => `<section class="parea" id="${a.id}" data-nav="light" data-spy>
       <div class="container">
         <div class="bento__head">
-          <p class="eyebrow reveal">${esc(a.name)}</p>
+          <p class="eyebrow reveal">04 · ${esc(a.name)}</p>
           <h2 class="h-xl reveal" style="--d:.05s">${esc(a.title)}</h2>
           <p class="lead reveal" style="--d:.1s">${esc(a.desc)}</p>
         </div>
@@ -151,19 +154,26 @@ const support = (a) => `<section class="parea" id="${a.id}" data-nav="light" dat
 export default function practicePages() {
   const content = `${pageHead({
     eyebrow: '업무분야',
-    title: '깊게 파는 세 개의 축',
-    lead: '진원은 모든 사건을 다 잘한다고 말하지 않습니다. 교통사고 사망·중상해, 산재·근재, 보험분쟁·손해사정 — 세 개의 축을 가장 깊이 파고, 그 주변 분야가 유기적으로 받칩니다.',
+    title: '내 사건에 맞는 대응을 찾습니다',
+    lead: '사고와 보험금 분쟁, 형사사건부터 재개발·재건축과 부동산 명도까지. 분야별로 먼저 확인할 자료와 대응 절차를 안내합니다.',
   })}
 
   <div class="subnav" id="subnav">
     <div class="container">
       <nav class="subnav__in" aria-label="업무분야 바로가기">
         ${AREAS.map((a, i) => `<a href="#${a.id}" data-spy-link="${a.id}"${i === 0 ? ' aria-current="true"' : ''}>${esc(a.short)}</a>`).join('\n        ')}
+        ${fields.map(item => `<a href="#${item.id}" data-spy-link="${item.id}">${item.name}</a>`).join('\n        ')}
       </nav>
     </div>
   </div>
 
   ${AREAS.map((a) => (a.kind === 'core' ? core(a) : support(a))).join('\n\n  ')}
+
+  ${fields.map(item => `<section class="parea" id="${item.id}" data-nav="light" data-spy>
+    <div class="container">${propertyDeck(item, '{{root}}')}</div>
+  </section>`).join('\n\n  ')}
+
+  ${propertyEntry()}
 
   <section class="parea parea--cta" data-nav="light">
     <div class="container">
@@ -180,7 +190,7 @@ export default function practicePages() {
   return [{
     file: 'practice.html',
     title: '업무분야',
-    desc: '교통사고 사망·중상해, 산재·근재, 보험분쟁·손해사정 — 세 개의 축을 가장 깊이 파고, 형사사건까지 함께합니다. 법률사무소 진원의 업무분야.',
+    desc: '법률사무소 진원의 교통사고 사망·중상해, 산재·근재, 보험분쟁·손해사정, 형사사건, 재개발·재건축, 부동산 명도·가처분 업무와 상담 절차를 살펴보세요.',
     navKey: 'practice',
     content,
   }];

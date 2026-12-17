@@ -25,6 +25,7 @@ npm run dev
 | `index.html`, `css/`, `js/` | 홈 원본과 기존 디자인·인터랙션 |
 | `build/pages/`, `build/data/`, `build/lib.mjs` | 소개·구성원·공개 문답 및 로컬 칼럼 시안 생성 |
 | `build/production.mjs` | 운영 템플릿, 공개 자산, Vercel 설정 생성 |
+| `build/data/property.mjs`, `build/pages/property.mjs`, `build/property-art.mjs` | 부동산 업무 안내, 입주민 문답, 홈 선택 영역과 건축 도면·공유 카드 생성 |
 | `server/content.cjs` | HQ의 발행된 목록·본문·사이트맵만 읽는 클라이언트 |
 | `server/site.cjs`, `render.cjs`, `seo.cjs` | 서버 라우팅·본문·메타·구조화 데이터·XML |
 | `server/markdown.cjs`, `card.cjs` | 안전한 본문 렌더링과 1200×630 공유 카드 |
@@ -38,6 +39,14 @@ npm run dev
 `npm run build`는 로컬 HTML 시안과 `server/generated/pages.json`을 생성합니다. 배포 공개 디렉터리는 `public/`로 제한하며 CSS·JS·사진·영상·소유확인 파일·404 문서만 포함합니다. 서버 소스, 검토 방침, 환경변수, 내부 문서는 공개하지 않습니다. `public/`, `server/generated/`, `review/`, `.env*`는 Git 대상이 아닙니다.
 
 하위 페이지의 생성된 HTML을 직접 수정하면 다음 빌드에서 덮어씁니다. 홈 메뉴·푸터를 수정한 경우에도 빌드합니다. 칼럼 본문은 HQ에서 수정해야 실제 서버 페이지에 반영됩니다. `build/data/columns.json`은 로컬 디자인 시안용으로 남아 있으며 운영 발행 원본이 아닙니다.
+
+## 부동산·도시정비
+
+홈은 교통사고를 먼저 표시합니다. `/#preview-redevelopment`와 `/#preview-eviction`은 해당 분야를 선택한 상태로 열립니다. `/practice/real-estate`에서 입장별 안내를 볼 수 있습니다. 입주민에게 필요한 이주 안내와 법원 서류 안내는 각각 `/practice/redevelopment#residents`와 `/practice/eviction#response`로 연결됩니다.
+
+홈과 `/practice`의 분야별 카드 네 장은 `build/pages/property-cards.mjs`에서 함께 수정합니다. 상세 페이지의 문구와 링크 대상은 `build/data/property.mjs`와 `build/pages/property.mjs`에서 관리합니다. `images/practice/`에는 주거지와 현관을 묘사한 예시 이미지를 두고, `images/property/`의 도면과 1200×630 공유 카드는 빌드할 때 생성합니다.
+
+HQ의 기존 ‘법률 이야기’(`general`) 중 공개된 글만 부동산 필터 대상으로 분류합니다. 주소 이름이 `property-`로 시작하거나 제목에 재개발·재건축·정비사업·명도소송 등 해당 분야가 명시된 경우에 적용합니다. 그 밖의 제목은 `property-`로 시작하는 주소를 사용하면 분류됩니다. 기존 교통사고·산재·보험금 글은 분류를 바꾸지 않습니다. 공개 글이 없는 동안에는 `/columns?category=property`에서 관련 업무 안내를 제공합니다.
 
 ## 칼럼 및 검색 구조
 
