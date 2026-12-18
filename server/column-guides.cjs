@@ -12,7 +12,9 @@ function forEdition(item) {
   const guide = guides[item.slug];
   if (Date.parse(guide.edition) !== Date.parse(item.modifiedAt)) return null;
   const m = tools.material(item);
-  return m ? { ...guide, question: m.question, answer: m.answer } : guide;
+  if (m) return { ...guide, question: m.question, answer: m.answer };
+  // A worksheet-only entry has no fallback copy if its edition or category changes.
+  return guide.question && guide.answer ? guide : null;
 }
 function effectiveDate(item) {
   return tools.material(item) ? tools.version(item) : forEdition(item) ? revision : item.modifiedAt;

@@ -5,6 +5,10 @@
     "answer": "보험사에 진단확정 요건 중 어느 부분을 확인하려는지 물어보세요. 응급실 기록에서 증상이 시작된 시각을 찾고, 해당 시점의 심전도와 혈액검사 결과가 함께 제출됐는지 살펴보세요.",
     "section": "진단서 외에 검사 기록을 확인하는 이유"
   },
+  "brain-hemorrhage-hemiplegia-disability": {
+    "edition": "2026-12-18T10:56:46.496Z",
+    "section": "편마비 일상동작 기록표"
+  },
   "cerebral-hemorrhage-diagnosis-benefit": {
     "edition": "2026-11-26T11:44:43.706Z",
     "question": "뇌출혈 진단비를 청구할 때 가입한 특약은 어디서 찾나요?",
@@ -71,6 +75,10 @@
     "answer": "달력에 실제로 일한 날과 쉬었던 날, 통원한 날을 서로 다른 표시로 구분하세요. 급여명세서의 지급 기간을 겹쳐 보면 어떤 날짜의 근무와 임금 처리를 추가로 확인할지 알 수 있습니다.",
     "section": "통원치료·퇴직·부분복귀 때는 무엇이 달라지나요?"
   },
+  "industrial-death-survivor-pension": {
+    "edition": "2026-12-18T10:56:26.302Z",
+    "section": "산재 유족연금 계산표"
+  },
   "industrial-fatal-accident-family-response": {
     "edition": "2026-12-02T00:33:54.022Z",
     "question": "산업재해 사망사고 직후 유족은 무엇부터 정리할까요?",
@@ -136,6 +144,10 @@
     "question": "운전자보험 보상금은 어떤 비용부터 나눠 볼까요?",
     "answer": "보험증권에서 교통사고처리지원금, 벌금, 변호사선임비용 중 가입한 담보를 찾으세요. 각 담보 옆에 지급 요건과 비용을 증명할 서류를 적어 두면 무엇이 빠졌는지 볼 수 있습니다.",
     "section": "청구 서류는 담보별로 준비하는 편이 정확합니다"
+  },
+  "traffic-driver-settlement-out-of-pocket": {
+    "edition": "2026-12-18T10:55:51.982Z",
+    "section": "가해자 합의금 자금표"
   },
   "traffic-fatal-accident-settlement": {
     "edition": "2026-12-09T06:13:26.938Z",

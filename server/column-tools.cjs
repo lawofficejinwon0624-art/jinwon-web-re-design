@@ -53,7 +53,8 @@ const materials = {
     examples: [['보험사 · 손해액 산정서', '과실을 반영한 금액에서 기지급금 1,000만 원을 뺀 뒤 잔액을 지급합니다.'], ['운전자 측 · 형사합의서 초안', '운전자 측은 유족에게 1,000만 원을 지급할 예정입니다.']],
     tip: '금액이 같아도 ‘이미 지급한 돈’과 ‘지급할 예정인 돈’이 같은 돈인지는 알 수 없습니다. 지급자와 입금일, 산정서의 공제 근거를 맞춰 보세요.',
     rows: [['보험사 제안', '항목별 금액과 과실을 확인했나요?', '장례비 · 일실수입 · 위자료 · 과실비율'], ['운전자 측 제안', '누가 어떤 명목으로 언제 지급하나요?', '지급자 · 지급일 · 명목 · 입금 내역'], ['두 문서 대조', '공제한 금액과 합의 범위가 분명한가요?', '공제 근거 · 서명 당사자 · 남은 청구']]
-  }
+  },
+  ...require('./column-worksheets.json')
 };
 
 function material(row) {
@@ -72,7 +73,12 @@ function present(item) {
   }
   return result;
 }
-function version(row) { return material(row) ? revised : row.modifiedAt; }
+function version(row) {
+  const m = material(row);
+  // Each new supplement has its own editorial date. Keep the first set's
+  // original timestamp when further worksheets are published.
+  return m ? (m.revised || revised) : row.modifiedAt;
+}
 const teamSlugs = ['kwon-jinwon', 'jung-jooyoung', 'lee-youngchan'];
 function review(item, pages) {
   const team = teamSlugs.flatMap(slug => {

@@ -83,9 +83,11 @@ function practiceColumns(html, items, manifest = []) {
     if (question && !rows.some(row => row.slug === article.slug)) {
       rows.push({ slug: article.slug, title: question });
     }
-    const tool = manifest.find(row => tools.material(row)?.category === category);
-    if (tool && !rows.some(row => row.slug === tool.slug)) {
-      rows.push({ slug: tool.slug, title: tools.material(tool).short });
+    for (const entry of manifest) {
+      const tool = tools.material(entry);
+      if (tool?.category === category && !rows.some(row => row.slug === entry.slug)) {
+        rows.push({ slug: entry.slug, title: tool.short });
+      }
     }
     if (!rows.length) return '';
     const links = rows.map(row => `<li><a href="/columns/${esc(row.slug)}">${esc(row.title)}</a></li>`).join('');

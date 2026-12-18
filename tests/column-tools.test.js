@@ -76,6 +76,23 @@ test('worksheets, sources and dates agree across pages, metadata, RSS and sitema
   }
   assert.equal(graph(await read('/practice')).find(v=>v['@type']==='ItemList').numberOfItems,6);
 });
+test('practice keeps older resources when multiple worksheets share a field', async () => {
+  const recent = Array.from({ length: 3 }, (_, i) => ({
+    ...sample[0], slug: 'unrelated-' + i, category: 'traffic', title: '다른 칼럼 ' + i
+  }));
+  const html = await render([...recent, ...sample])('/practice');
+  for (const row of sample) {
+    assert.equal(html.split('href="/columns/' + row.slug + '"').length - 1, 1, row.slug);
+  }
+});
+test('worksheet-only answers never carry over to mismatched categories', () => {
+  const guides = require('../server/column-guides.cjs');
+  const entry = sample.find(row => row.slug === 'industrial-death-survivor-pension');
+  assert.equal(guides.forEdition(entry).question, tools.material(entry).question);
+  assert.equal(guides.forEdition({ ...entry, category: 'traffic' }), null);
+  assert.equal(guides.effectiveDate({ ...entry, category: 'traffic' }), entry.modifiedAt);
+});
+
 test('edits drop the supplements and republication cannot inherit a signed original', async()=>{
   const row=sample[0],m=tools.material(row);
   const newVersion={...row,modifiedAt:'2026-12-24T03:15:00.000Z'};
