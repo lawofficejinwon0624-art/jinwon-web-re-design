@@ -59,7 +59,7 @@ http.createServer((req, res) => {
   if (!['GET', 'HEAD'].includes(req.method)) return send(res, 405, 'Method not allowed', { Allow: 'GET, HEAD' });
   let rel;
   try { rel = decodeURIComponent(url.pathname); } catch { return send(res, 400, 'Bad request'); }
-  const file = path.resolve(ROOT, '.' + rel);
+  const file = path.resolve(/^\/images\/columns\/tools\/[a-z-]+\.png$/.test(rel) ? path.join(ROOT, 'public') : ROOT, '.' + rel);
   const inside = file === ROOT || file.startsWith(ROOT + path.sep);
   const hidden = path.relative(ROOT, file).split(path.sep).some(seg => seg.startsWith('.'));
   if (!inside || hidden) return send(res, 403, 'Forbidden');

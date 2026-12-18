@@ -658,3 +658,51 @@ a.row:hover .row__title { color: var(--blue-d); }
 .column-practice a { padding: 12px 16px; min-height: 48px; font-weight: 620; color: var(--blue-d); background: var(--blue-l); border-radius: 12px; }
 .column-practice a:hover { text-decoration: underline; }
 .art__meta a { text-decoration:underline; text-underline-offset:3px; }
+.reading-note .reading-note__sources { font-size:14px; color:var(--g600); margin-top:12px; }
+.reading-note__sources a { text-decoration:underline; text-underline-offset:3px; }
+.column-sheet { padding-bottom:38px; border-bottom:1px solid var(--g200); margin-bottom:32px; }
+.column-sheet__kicker { font-size:14px; color:var(--blue-d); font-weight:650; margin-top:4px; }
+.column-sheet h3 { margin-top:22px; }
+.column-sheet__examples { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:14px 0 18px; }
+.column-sheet__examples div { background:#f2f6fb; border-radius:16px; padding:20px; }
+.column-sheet__examples b { color:var(--blue-d); display:block; font-size:15px; margin-bottom:6px; }
+.column-sheet__proof { margin:20px 0; border-left:3px solid #aacbfb; padding-left:18px; color:var(--g700); font-size:15px; }
+.column-sheet__proof p + p { margin-top:6px; }
+.column-sheet__paper { display:grid; grid-template-columns:minmax(130px,30%) 1fr; gap:24px; align-items:center; margin-top:28px; border-radius:18px; padding:24px; background:var(--g50); }
+.column-sheet__paper img { width:100%; height:auto; display:block; border:1px solid var(--g200); box-shadow:0 6px 20px #192b4614; border-radius:4px; }
+.column-sheet__paper h3 { margin:0; font-size:19px; }
+.column-sheet__paper > div > div { display:flex; align-items:flex-start; gap:10px; font-size:15px; line-height:1.55; margin-top:14px; }
+.column-sheet__paper input { flex-shrink:0; width:19px; height:19px; margin-top:2px; accent-color:var(--blue-d); cursor:pointer; }
+.column-sheet__paper label { display:block; cursor:pointer; }
+.column-sheet__paper p span { color:var(--g600); font-size:14px; }
+.prose .column-sheet__download { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:46px; padding:9px 14px; margin-top:20px; font-size:15px; font-weight:650; line-height:1.45; background:var(--blue-d); color:white; border-radius:11px; text-decoration:none; }
+.prose .column-sheet__download:hover { color:white; background:#074aa3; }
+.column-sheet__download span { font-size:11px; letter-spacing:.04em; }
+.column-team { margin-top:64px; padding:30px 0; border-block:1px solid var(--g200); text-align:left; }
+.column-team > div:first-child { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; margin-bottom:20px; }
+.column-team h2 { font-size:22px; font-weight:720; color:var(--g900); }
+.column-team time { color:var(--g600); font-size:15px; }
+.column-team__list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+.column-team__list a { display:flex; align-items:center; gap:16px; color:var(--g900); }
+.column-team__list img { width:76px; height:90px; object-fit:cover; object-position:50% 0; background:#eef2f7; border-radius:14px; flex:none; }
+.column-team__list b { font-size:18px; line-height:1.4; }
+.column-team__list small { font-size:14px; font-weight:600; }
+.column-team__list span > span, .column-team__list em { display:block; font-size:14px; line-height:1.5; color:var(--g600); margin-top:4px; }
+.column-team__list em { color:var(--blue-d); font-style:normal; font-weight:640; }
+.column-team__list a:hover em { text-decoration:underline; text-underline-offset:3px; }
+@media (max-width:940px) {
+  .column-team__list { grid-template-columns:1fr; }
+  .column-team { margin-top:44px; }
+}
+@media (max-width:660px) {
+  .art__meta { gap:5px 14px; }
+  .art__meta > span { flex-basis:100%; }
+  .art__meta > * + *::before { display:none; }
+  .column-sheet__examples, .column-sheet__paper { grid-template-columns:minmax(0,1fr); }
+  .column-sheet__paper { padding:20px 16px; gap:20px; }
+  .column-sheet__paper img { max-width:200px; margin:auto; }
+  .column-sheet__examples div { padding:16px; }
+  .prose .column-sheet__download { width:100%; }
+  .column-team h2 { font-size:19px; }
+  .column-team time { font-size:14px; }
+}

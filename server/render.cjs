@@ -2,6 +2,7 @@
 const { NAME, CATEGORIES, esc, json, date, origin, replaceHead } = require('./seo.cjs');
 const { cover, IMAGES, renderMarkdown } = require('./markdown.cjs');
 const guides = require('./column-guides.cjs');
+const tools = require('./column-tools.cjs');
 const tones = { traffic: 'blue', industrial: 'orange', insurance: 'green', property: 'teal', general: 'grey' };
 function card(item, home = false) {
   return `<a class="post ${home ? '' : 'post--text'} tone--${tones[item.category]} reveal" href="/columns/${esc(item.slug)}" data-cat="${esc(item.category)}"><div class="post__body"><span class="${home ? 'post__cat' : 'ttag'}">${esc(CATEGORIES[item.category])}</span><h3 class="post__title">${esc(item.title)}</h3><p class="post__sum">${esc(item.excerpt)}</p><p class="post__date"><time datetime="${esc(item.publishedAt)}">${esc(date(item.publishedAt))}</time></p></div>${home ? `<div class="post__img"><img src="${esc(cover(item))}" alt="${esc(IMAGES[cover(item)])}" width="1600" height="900" loading="lazy" decoding="async"></div>` : ''}</a>`;
@@ -27,7 +28,7 @@ function listing(template, result, category, options, topics = []) {
     <p class="eyebrow">진원 칼럼</p><h1 class="phead__title">${esc(subject + pageLabel)}</h1>
     <p class="lead">${esc(intro)}</p></div></section>
     <section class="clist" data-nav="light"><div class="container">
-    ${guides.topicIndex(topics)}
+    ${tools.featured(topics)}${guides.topicIndex(topics)}
     <h2 class="clist__title">${category === 'property' && !result.total ? '분야별 안내' : current === 1 ? '최신 칼럼' : '칼럼 목록'}</h2>
     <nav class="cfilter" aria-label="칼럼 분야 고르기">${filters}</nav>
     ${category === 'property' ? `<nav class="column-practice" aria-label="부동산 관련 업무">
@@ -44,12 +45,18 @@ function listing(template, result, category, options, topics = []) {
 }
 async function article(template, item, related, options) {
   const rendered = await renderMarkdown(item, options), route = '/columns/' + item.slug;
-  const modifiedAt = guides.effectiveDate(item);
-  const content = `<article class="art" data-nav="light"><div class="container"><nav class="crumbs" aria-label="현재 위치"><a href="/">홈</a><i aria-hidden="true">/</i><a href="/columns">진원 칼럼</a><i aria-hidden="true">/</i><a href="/columns?category=${esc(item.category)}">${esc(CATEGORIES[item.category])}</a></nav><header class="art__head"><p class="art__cat tone--${tones[item.category]}"><span class="ttag">${esc(CATEGORIES[item.category])}</span><span class="art__brand">JINWON JOURNAL</span></p><h1 class="art__title">${esc(item.title)}</h1><p class="art__deck">${esc(item.excerpt)}</p><p class="art__meta"><span>${item.author === NAME ? '<a href="/#members">' + NAME + '</a>' : esc(item.author)}</span><time datetime="${esc(item.publishedAt)}">발행 ${esc(date(item.publishedAt))}</time>${modifiedAt !== item.publishedAt ? `<time datetime="${esc(modifiedAt)}">수정 ${esc(date(modifiedAt))}</time>` : ''}</p>${guides.opening(item, rendered.headings)}</header><div class="art__grid"><aside class="toc" aria-label="이 글에서 살펴볼 내용"><p class="toc__title">이 글에서 살펴볼 내용</p><ol class="toc__list">${rendered.headings.map((heading, i) => `<li><a href="#${heading.id}" data-toc="${heading.id}"><b>${String(i + 1).padStart(2, '0')}</b><span>${heading.title}</span></a></li>`).join('')}</ol></aside><div class="prose">${rendered.html}</div></div><div class="artcta reveal"><div><h2 class="artcta__title">당신의 상황에는,<br>당신만의 답이 필요합니다.</h2><p>이 글은 일반적인 법률 정보이며 개별 사건의 결과를 보장하지 않습니다. 구체적인 사실관계와 적용 법령에 따라 판단이 달라질 수 있습니다.</p></div><a class="btn btn--primary" href="#consult">내 사건 상담하기</a></div>${related.length ? `<section class="related" aria-label="함께 읽으면 좋은 이야기"><div class="related__head"><h2 class="h-lg reveal">함께 읽으면 좋은 이야기</h2><a class="textlink reveal" href="/columns">칼럼 목록으로</a></div><div class="journal__grid journal__grid--2">${related.map(row => card(row)).join('')}</div></section>` : ''}</div></article>`;
+  const modifiedAt = guides.effectiveDate(item), material = tools.material(item);
+  // Place the interactive panel in the article body without renumbering
+  // existing anchors or trusting arbitrary HTML returned from the CMS.
+  const extra = tools.worksheet(material);
+  const headings = material ? [{ id: 'worksheet', title: material.short }, ...rendered.headings] : rendered.headings;
+  const sources = material ? [...new Set([material.law[1], material.judgment[1], ...rendered.sources])] : rendered.sources;
+  const photos = material ? [tools.imagePath(material), ...rendered.images] : rendered.images;
+  const content = `<article class="art" data-nav="light"><div class="container"><nav class="crumbs" aria-label="현재 위치"><a href="/">홈</a><i aria-hidden="true">/</i><a href="/columns">진원 칼럼</a><i aria-hidden="true">/</i><a href="/columns?category=${esc(item.category)}">${esc(CATEGORIES[item.category])}</a></nav><header class="art__head"><p class="art__cat tone--${tones[item.category]}"><span class="ttag">${esc(CATEGORIES[item.category])}</span><span class="art__brand">JINWON JOURNAL</span></p><h1 class="art__title">${esc(item.title)}</h1><p class="art__deck">${esc(item.excerpt)}</p><p class="art__meta"><span>${item.author === NAME ? '<a href="/#members">' + NAME + '</a>' : esc(item.author)}</span><time datetime="${esc(item.publishedAt)}">발행 ${esc(date(item.publishedAt))}</time>${modifiedAt !== item.publishedAt ? `<time datetime="${esc(modifiedAt)}">수정 ${esc(date(modifiedAt))}</time>` : ''}</p>${guides.opening(item, rendered.headings)}</header><div class="art__grid"><aside class="toc" aria-label="이 글에서 살펴볼 내용"><p class="toc__title">이 글에서 살펴볼 내용</p><ol class="toc__list">${headings.map((heading, i) => `<li><a href="#${heading.id}" data-toc="${heading.id}"><b>${String(i + 1).padStart(2, '0')}</b><span>${heading.title}</span></a></li>`).join('')}</ol></aside><div class="prose">${extra}${rendered.html}</div></div>${options.review ? tools.people(options.review) : ''}<div class="artcta reveal"><div><h2 class="artcta__title">당신의 상황에는,<br>당신만의 답이 필요합니다.</h2><p>이 글은 일반적인 법률 정보이며 개별 사건의 결과를 보장하지 않습니다. 구체적인 사실관계와 적용 법령에 따라 판단이 달라질 수 있습니다.</p></div><a class="btn btn--primary" href="#consult">내 사건 상담하기</a></div>${related.length ? `<section class="related" aria-label="함께 읽으면 좋은 이야기"><div class="related__head"><h2 class="h-lg reveal">함께 읽으면 좋은 이야기</h2><a class="textlink reveal" href="/columns">칼럼 목록으로</a></div><div class="journal__grid journal__grid--2">${related.map(row => card(row)).join('')}</div></section>` : ''}</div></article>`;
   const title = (item.seoTitle || item.title) + ' | ' + NAME;
   return pageFrom(template, content, { title, description: item.seoDescription || item.excerpt || item.title, path: route,
-    article: { ...item, modifiedAt }, sources: rendered.sources, photos: rendered.images,
-    image: route + '/card.png?v=' + encodeURIComponent(item.modifiedAt),
+    article: { ...item, modifiedAt }, sources, photos, review: options.review,
+    image: route + '/card.png?v=' + encodeURIComponent(tools.version(item)),
     breadcrumbs: [{ name: '홈', path: '/' }, { name: '진원 칼럼', path: '/columns' }, { name: item.title, path: route }] }, options);
 }
 // Use the existing category response. Include a neighbouring edition so older
@@ -76,12 +83,17 @@ function practiceColumns(html, items, manifest = []) {
     if (question && !rows.some(row => row.slug === article.slug)) {
       rows.push({ slug: article.slug, title: question });
     }
+    const tool = manifest.find(row => tools.material(row)?.category === category);
+    if (tool && !rows.some(row => row.slug === tool.slug)) {
+      rows.push({ slug: tool.slug, title: tools.material(tool).short });
+    }
     if (!rows.length) return '';
     const links = rows.map(row => `<li><a href="/columns/${esc(row.slug)}">${esc(row.title)}</a></li>`).join('');
     return `<nav aria-label="${esc(CATEGORIES[category])} 관련 칼럼"><ul class="srcs">${links}</ul></nav>`;
   });
 }
-function homepage(template, items, options, meta) {
+function homepage(template, items, options, meta, manifest = []) {
+  template = template.replace('<div class="journal__more">', () => tools.featured(manifest) + '<div class="journal__more">');
   return replaceHead(template.replace(/<!-- HOME_COLUMNS:START -->[\s\S]*?<!-- HOME_COLUMNS:END -->/, () => `<!-- HOME_COLUMNS:START -->${items.slice(0, 3).map(item => card(item, true)).join('')}<!-- HOME_COLUMNS:END -->`), meta, options);
 }
 function updateAi(html, items) {
@@ -97,7 +109,7 @@ function sitemap(pages, manifest, env) {
   const base = origin(env), mostRecent = manifest.map(guides.effectiveDate).reduce((a, b) => a > b ? a : b, '');
   const urls = Object.entries(pages).filter(([route, value]) => !value.meta.noindex && route !== '/columns').map(([route]) => `<url><loc>${esc(base + route)}</loc></url>`);
   urls.push(`<url><loc>${base}/columns</loc>${mostRecent ? `<lastmod>${esc(mostRecent)}</lastmod>` : ''}</url>`);
-  for (const item of manifest) urls.push(`<url><loc>${base}/columns/${esc(item.slug)}</loc><lastmod>${esc(guides.effectiveDate(item))}</lastmod><image:image><image:loc>${base}/columns/${esc(item.slug)}/card.png?v=${esc(encodeURIComponent(item.modifiedAt))}</image:loc></image:image></url>`);
+  for (const item of manifest) urls.push(`<url><loc>${base}/columns/${esc(item.slug)}</loc><lastmod>${esc(guides.effectiveDate(item))}</lastmod>${tools.material(item) ? `<image:image><image:loc>${base}${tools.imagePath(tools.material(item))}</image:loc></image:image>` : ''}<image:image><image:loc>${base}/columns/${esc(item.slug)}/card.png?v=${esc(encodeURIComponent(tools.version(item)))}</image:loc></image:image></url>`);
   if (urls.length > 50000) throw new Error('SITEMAP_SPLIT_REQUIRED');
   return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">${urls.join('')}</urlset>`;
 }
@@ -106,7 +118,7 @@ async function rss(articles, pathname, env) {
   const items = [];
   for (const article of articles) {
     const url = base + '/columns/' + article.slug, html = (await renderMarkdown(article, { env, absolute: true })).html;
-    items.push(`<item><title>${esc(article.title)}</title><link>${esc(url)}</link><guid isPermaLink="true">${esc(url)}</guid><description>${esc(article.excerpt)}</description><category>${esc(CATEGORIES[article.category])}</category><dc:creator>${esc(article.author)}</dc:creator><pubDate>${new Date(article.publishedAt).toUTCString()}</pubDate><atom:updated>${esc(guides.effectiveDate(article))}</atom:updated><content:encoded>${esc(`<p>${esc(article.excerpt)}</p>${guides.opening(article, [], true)}${html}`)}</content:encoded></item>`);
+    items.push(`<item><title>${esc(article.title)}</title><link>${esc(url)}</link><guid isPermaLink="true">${esc(url)}</guid><description>${esc(article.excerpt)}</description><category>${esc(CATEGORIES[article.category])}</category><dc:creator>${esc(article.author)}</dc:creator><pubDate>${new Date(article.publishedAt).toUTCString()}</pubDate><atom:updated>${esc(guides.effectiveDate(article))}</atom:updated><content:encoded>${esc(`<p>${esc(article.excerpt)}</p>${guides.opening(article, [], true)}${tools.worksheet(tools.material(article), base)}${html}`)}</content:encoded></item>`);
   }
   const xml = `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>진원 칼럼 | 법률사무소 진원</title><link>${base}/columns</link><description>교통사고·산재·보험금 분쟁에 관한 법률사무소 진원의 최신 칼럼</description><language>ko-KR</language><atom:link href="${base + pathname}" rel="self" type="application/rss+xml"/>${updated ? `<lastBuildDate>${new Date(updated).toUTCString()}</lastBuildDate>` : ''}${items.join('')}</channel></rss>`;
   if (Buffer.byteLength(xml) >= 9.5 * 1024 * 1024) throw new Error('RSS_TOO_LARGE');

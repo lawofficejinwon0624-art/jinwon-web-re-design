@@ -1,5 +1,6 @@
 'use strict';
 const { CATEGORIES } = require('./seo.cjs');
+const { present } = require('./column-tools.cjs');
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const MAX_RESPONSE = 6 * 1024 * 1024;
 function validSlug(value) { return typeof value === 'string' && value.length <= 160 && SLUG.test(value); }
@@ -55,7 +56,7 @@ function createContent({ env = process.env, fetchImpl = (...args) => fetch(...ar
   async function upstreamPage(page, category, timeoutMs) {
     const data = await read(`/public?page=${page}&category=${encodeURIComponent(category)}`, false, timeoutMs);
     if (!Array.isArray(data?.items) || !Number.isInteger(data.total) || data.total < 0 || data.total > 50000 || !Number.isInteger(data.pageSize) || data.pageSize < 1 || data.pageSize > 100 || data.page !== page || data.items.length > data.pageSize) throw new Error('INVALID_COLUMN_LIST');
-    const items = data.items.map(item => normalize(item));
+    const items = data.items.map(item => present(normalize(item)));
     if (data.total > 0 && page <= Math.ceil(data.total / data.pageSize) && !items.length) throw new Error('INCOMPLETE_COLUMN_LIST');
     if (new Set(items.map(item => item.slug)).size !== items.length || data.items.some(item => category && item.category !== category)) throw new Error('INVALID_COLUMN_LIST');
     return { ...data, items };
@@ -82,7 +83,7 @@ function createContent({ env = process.env, fetchImpl = (...args) => fetch(...ar
     if (data === null) return null;
     const article = normalize(data, true);
     if (article.slug !== slug) throw new Error('COLUMN_SLUG_MISMATCH');
-    return article;
+    return present(article);
   }
   async function manifest(timeoutMs = 10000) {
     const data = await read('/sitemap', false, timeoutMs);

@@ -21,12 +21,25 @@ function organization(base) {
     address: { '@type': 'PostalAddress', streetAddress: '영동대로 607, 랜드마크빌딩 6층', addressLocality: '강남구', addressRegion: '서울특별시', postalCode: '06087', addressCountry: 'KR' },
     sameAs: ['https://blog.naver.com/tele4n', 'https://www.instagram.com/jinwon_lawfirm/', 'https://www.youtube.com/@법률사무소진원'] };
 }
-function structured({ title, description, path = '/', article, image, breadcrumbs, items, profile, service, sources = [], photos = [] }, base) {
+function structured({ title, description, path = '/', article, image, breadcrumbs, items, profile, service, review, areas, sources = [], photos = [] }, base) {
   const url = base + path;
   const graph = [organization(base), { '@type': 'WebSite', '@id': base + '/#website', name: NAME, url: base + '/', inLanguage: 'ko-KR', publisher: { '@id': base + '/#organization' } },
     { '@type': profile ? 'ProfilePage' : items ? 'CollectionPage' : 'WebPage', '@id': url + '#webpage', url, name: title, description, inLanguage: 'ko-KR', isPartOf: { '@id': base + '/#website' }, publisher: { '@id': base + '/#organization' },
       ...(breadcrumbs?.length ? { breadcrumb: { '@id': url + '#breadcrumb' } } : {}),
       ...(profile || article || items?.length || service ? { mainEntity: { '@id': url + (profile ? '#person' : article ? '#article' : service ? '#service' : '#list') } } : {}) }];
+  const page = graph[2];
+  if (article && review?.day) {
+    page.lastReviewed = review.day;
+    page.reviewedBy = review.team.map(person => ({
+      '@type': 'Person', '@id': base + person.path + '#person', name: person.name,
+      jobTitle: person.role, description: person.field, url: base + person.path, image: base + person.image
+    }));
+  }
+  if (areas?.length) {
+    page.mainEntity = { '@id': url + '#practice-list' };
+    graph.push({ '@type': 'ItemList', '@id': page.mainEntity['@id'], name: '업무분야', numberOfItems: areas.length,
+      itemListElement: areas.map(({id, name}, i) => ({ '@type': 'ListItem', position: i + 1, name, url: url + '#' + id })) });
+  }
   if (service) graph.push({ '@type': 'Service', '@id': url + '#service', url, name: service.name, serviceType: service.types,
     description, image, provider: { '@id': base + '/#organization' }, mainEntityOfPage: { '@id': url + '#webpage' } });
   if (profile) graph.push({ '@type': 'Person', '@id': url + '#person', name: profile.name, jobTitle: profile.role,

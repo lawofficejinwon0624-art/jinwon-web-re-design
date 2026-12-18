@@ -7,6 +7,7 @@ import security from '../server/security.cjs';
 import { members } from './data/members.mjs';
 import { overview, propertyPages, propertyFile } from './data/property.mjs';
 import { build as bundle } from 'esbuild';
+import { buildColumnSheets } from './column-sheets.mjs';
 
 // Keep the current patched sanitizer/parser while avoiding Vercel's disabled
 // synchronous require(ESM) path. Bundle its dependencies into one CommonJS file.
@@ -26,6 +27,10 @@ for (const file of files) {
   const meta = { title, description, path: route, noindex: route === '/ai/privacy',
     breadcrumbs: route === '/' ? undefined : [{ name: '홈', path: '/' }, { name: title.split(' | ')[0], path: route }] };
   const field = propertyPages.find(item => file === propertyFile(item));
+  if (route === '/practice') {
+    meta.areas = [...html.matchAll(/<a href="#([a-z-]+)" data-spy-link="\1"[^>]*>([^<]+)<\/a>/g)]
+      .map(([, id, name]) => ({ id, name: decode(name) }));
+  }
   if (field) {
     meta.breadcrumbs = [{ name: '홈', path: '/' }, { name: '업무분야', path: '/practice' },
       ...(field === overview ? [] : [{ name: overview.name, path: seo.canonicalPath(propertyFile(overview)) }]),
@@ -62,6 +67,7 @@ fs.mkdirSync(output, { recursive: true });
 fs.copyFileSync(path.join(ROOT, 'favicon.ico'), path.join(output, 'favicon.ico'));
 // Never recursively remove user files. Replace only directories owned by this build.
 for (const dir of ['css', 'js', 'images', 'videos']) fs.cpSync(path.join(ROOT, dir), path.join(output, dir), { recursive: true });
+buildColumnSheets(output);
 // Minify the shipped files only; keep readable source files for maintenance.
 for (const dir of ['css', 'js']) {
   for (const file of fs.readdirSync(path.join(ROOT, dir))) {

@@ -1,6 +1,7 @@
 'use strict';
 const { esc, CATEGORIES } = require('./seo.cjs');
 const guides = require('./column-guides.json');
+const tools = require('./column-tools.cjs');
 
 // Timestamp of the editorial additions, never the build or crawl time.
 // Tie a guide to the public HQ edition it was written for. An edit or
@@ -9,16 +10,24 @@ const revision = '2026-12-16T03:24:29.000Z';
 function forEdition(item) {
   if (!Object.hasOwn(guides, item.slug)) return null;
   const guide = guides[item.slug];
-  return Date.parse(guide.edition) === Date.parse(item.modifiedAt) ? guide : null;
+  if (Date.parse(guide.edition) !== Date.parse(item.modifiedAt)) return null;
+  const m = tools.material(item);
+  return m ? { ...guide, question: m.question, answer: m.answer } : guide;
 }
 function effectiveDate(item) {
-  return forEdition(item) ? revision : item.modifiedAt;
+  return tools.material(item) ? tools.version(item) : forEdition(item) ? revision : item.modifiedAt;
 }
 
 function opening(article, headings, feed = false) {
   const guide = forEdition(article);
   if (!guide) return '';
   const question = esc(guide.question), answer = esc(guide.answer);
+  const m = tools.material(article);
+  if (m) {
+    const text = `<p>${answer}</p><p class="reading-note__sources">${tools.sourceLink(m.law)} · ${tools.sourceLink(m.judgment)}</p>`;
+    if (feed) return `<p><strong>${question}</strong></p>${text}`;
+    return `<section class="reading-note" aria-labelledby="reading-question"><h2 id="reading-question">${question}</h2>${text}<a class="reading-note__link" href="#worksheet">${esc(m.short)} 보기 ↓</a></section>`;
+  }
   if (feed) return `<p><strong>${question}</strong></p><p>${answer}</p>`;
   const target = headings.find(h => h.title === guide.section);
   const jump = target ? `<a class="reading-note__link" href="#${esc(target.id)}">${esc(target.title)}<span aria-hidden="true"> ↓</span></a>` : '';

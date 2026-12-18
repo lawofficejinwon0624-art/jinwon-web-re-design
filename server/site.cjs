@@ -4,6 +4,7 @@ const { secure } = require('./security.cjs');
 const { createContent, validSlug } = require('./content.cjs');
 const render = require('./render.cjs');
 const guides = require('./column-guides.cjs');
+const tools = require('./column-tools.cjs');
 
 function createSiteHandler({ env = process.env, content = createContent({ env }), pages = require('./generated/pages.json') } = {}) {
   return async function site(req, res) {
@@ -67,16 +68,28 @@ function createSiteHandler({ env = process.env, content = createContent({ env })
         if (match[2]) return send(200, require('./card.cjs').renderCard(article), 'image/png');
         let related = [];
         try { related = render.relatedColumns(article, (await content.list(1, article.category, 1200)).items); } catch { /* Optional cards must not delay the available article for the full upstream timeout. */ }
-        return send(200, await render.article(pages['/columns'].html, article, related, options));
+        return send(200, await render.article(pages['/columns'].html, article, related, { ...options, review: tools.review(article, pages) }));
       }
       const page = pages[route];
       if (!page) return errorPage(404, '페이지를 찾을 수 없습니다', '주소를 확인해 주세요.');
       let html = page.html;
       if (route === '/') {
         // A backend outage may leave the homepage available, but never returns stale article bodies as current.
-        try { html = render.homepage(html, (await content.list()).items, options, page.meta); }
+        try {
+          const [recent, manifest] = await Promise.allSettled([content.list(), content.manifest?.(1200)]);
+          if (!recent.value) throw recent.reason;
+          html = render.homepage(html, recent.value.items, options, page.meta, manifest.value || []);
+        }
         catch { html = seo.replaceHead(html, page.meta, options); }
       } else {
+        if (tools.teamSlugs.some(slug => route === '/members/' + slug)) {
+          // Link only confirmed published editions. Profile rendering must
+          // stay available even if the optional list cannot be reached.
+          try {
+            const links = tools.featured(await content.manifest(1100));
+            if (links) html = html.replace('<section class="mothers"', () => `<div class="container">${links}</div><section class="mothers"`);
+          } catch { /* Keep the unmodified profile. */ }
+        }
         if (route === '/practice') {
           // A missing optional response must not suppress the other links.
           const [recent, published] = await Promise.allSettled([
@@ -96,7 +109,7 @@ function createSiteHandler({ env = process.env, content = createContent({ env })
           try {
             const { total, items } = await content.list(1, category);
             html = html.replace(/(<small data-column-count="[^"]+">)[^<]*(<\/small>)/, (_, start, end) => `${start}${seo.esc(seo.CATEGORIES[category])} 칼럼 ${total}편${end}`);
-            const related = items.slice(0, 2).map(item => `<li><a href="/columns/${seo.esc(item.slug)}">${seo.esc(item.title)}</a></li>`).join('');
+            const related = items.filter((item, i) => i < 2 || tools.material(item)).map(item => `<li><a href="/columns/${seo.esc(item.slug)}">${seo.esc(item.title)}</a></li>`).join('');
             html = html.replace(/<!-- TOPIC-COLUMNS:START -->[\s\S]*?<!-- TOPIC-COLUMNS:END -->/, () => related ? `<section class="qa__box"><h2 class="qa__q">함께 읽을 ${seo.esc(seo.CATEGORIES[category])} 칼럼</h2><ul class="srcs">${related}</ul></section>` : '');
           }
           catch { /* Public Q&A remains readable when the optional count is unavailable. */ }

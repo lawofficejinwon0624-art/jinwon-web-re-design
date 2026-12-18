@@ -489,3 +489,16 @@ a.card:hover .result__cta { transform: translateX(4px); }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; transition-delay: 0s !important; }
 }
+
+/* The same server-rendered links are available on the home and journal pages. */
+.column-tools { display:flex; gap:12px 25px; align-items:center; flex-wrap:wrap; margin:0 0 34px; padding:16px 22px; background:var(--g50); color:var(--g900); border-radius:16px; font-size:16px; }
+.journal__grid + .column-tools { margin:28px 0 0; }
+.column-tools strong { margin-right:auto; }
+.column-tools a { padding:9px 0; font-weight:620; color:var(--blue-d); }
+.column-tools a:hover { text-decoration:underline; text-underline-offset:4px; }
+.column-tools span { margin-left:5px; }
+@media (max-width:800px) {
+  .column-tools { display:grid; gap:0; padding:16px 20px; }
+  .column-tools strong { padding:4px 0 9px; }
+  .column-tools a { display:flex; justify-content:space-between; padding:12px 0; border-top:1px solid var(--g200); }
+}
