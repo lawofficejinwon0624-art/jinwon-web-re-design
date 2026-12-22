@@ -3,8 +3,10 @@
   "brain-hemorrhage-hemiplegia-disability": "2026-12-18T10:56:46.496Z",
   "cerebral-hemorrhage-diagnosis-benefit": "2026-11-26T11:44:43.706Z",
   "cerebral-infarction-diagnosis-benefit-denial": "2026-12-09T06:15:15.191Z",
+  "colorectal-intramucosal-cancer-insurance": "2026-12-22T07:00:22.682Z",
   "commuting-accident-recognition-criteria": "2026-11-26T11:44:09.589Z",
   "construction-site-fatal-accident-compensation": "2026-11-24T01:09:07.725Z",
+  "forklift-fatal-accident-evidence": "2026-12-22T07:00:07.537Z",
   "high-cost-cancer-diagnosis-insurance": "2026-11-24T01:08:43.384Z",
   "industrial-accident-additional-injury": "2026-11-30T01:48:59.262Z",
   "industrial-accident-denial-appeal": "2026-11-27T10:50:13.360Z",
@@ -31,5 +33,6 @@
   "traffic-injury-insurance-direct-claim": "2026-12-16T02:32:21.364Z",
   "traffic-serious-injury-criminal-liability": "2026-12-05T10:35:48.610Z",
   "traffic-signal-violation-accident": "2026-11-23T00:32:34.846Z",
+  "traffic-ten-vs-twelve-major-violations": "2026-12-22T06:59:43.069Z",
   "work-injury-compensation-application": "2026-12-05T10:38:00.592Z"
 }

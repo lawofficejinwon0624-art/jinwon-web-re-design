@@ -21,6 +21,10 @@
     "answer": "보험사가 근거로 든 영상의 촬영일과 이번 증상으로 진료받은 날을 대조하세요. 판독지에 과거 병변과 최근 소견이 같이 적혀 있다면 어느 부분을 판단 근거로 삼았는지 서면으로 물어보세요.",
     "section": "I63 코드와 MRI 판독지는 함께 읽어야 합니다"
   },
+  "colorectal-intramucosal-cancer-insurance": {
+    "edition": "2026-12-22T07:00:22.682Z",
+    "section": "대장점막내암 약관 대조표"
+  },
   "commuting-accident-recognition-criteria": {
     "edition": "2026-11-26T11:44:09.589Z",
     "question": "출퇴근길에 다른 곳을 들렀다면 경로를 어떻게 설명하나요?",
@@ -32,6 +36,10 @@
     "question": "건설현장 사망사고에서 소속 회사와 작업 지시자가 다르면요?",
     "answer": "근로계약서에 적힌 회사, 임금을 보낸 곳, 당일 작업을 지시한 사람을 구분해 적으세요. 출역 기록과 현장 공지에서 각각의 이름이 어디에 나오는지 표시해 두면 경위를 정리하는 데 도움이 됩니다.",
     "section": "처음에는 사고 경위와 근무 자료를 확보합니다"
+  },
+  "forklift-fatal-accident-evidence": {
+    "edition": "2026-12-22T07:00:07.537Z",
+    "section": "지게차 사고 증거 위치표"
   },
   "high-cost-cancer-diagnosis-insurance": {
     "edition": "2026-11-24T01:08:43.384Z",
@@ -184,6 +192,10 @@
     "question": "신호위반 사고에서 신호가 바뀐 시점을 어떻게 확인할까요?",
     "answer": "블랙박스에서 정지선을 통과한 순간과 충돌한 순간을 구분하세요. 화면에 어느 방향 신호등이 찍혔는지, 영상 시각과 실제 시각에 차이가 있는지 함께 메모해 두세요.",
     "section": "사고 전후의 영상과 신호를 함께 확인하세요"
+  },
+  "traffic-ten-vs-twelve-major-violations": {
+    "edition": "2026-12-22T06:59:43.069Z",
+    "section": "중과실 항목 대조표"
   },
   "work-injury-compensation-application": {
     "edition": "2026-12-05T10:38:00.592Z",
