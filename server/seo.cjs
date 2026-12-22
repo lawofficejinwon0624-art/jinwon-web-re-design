@@ -49,10 +49,10 @@ function structured({ title, description, path = '/', article, image, breadcrumb
     ...(sources.length ? { citation: sources.map(url => ({ '@type': 'CreativeWork', url })) } : {}),
     image: [image, ...photos.map(src => base + src)], datePublished: article.publishedAt, dateModified: article.modifiedAt,
     author: article.author === NAME ? { '@id': base + '/#organization' } : { '@type': 'Person', name: article.author },
-    publisher: { '@id': base + '/#organization' }, mainEntityOfPage: { '@id': url + '#webpage' }, inLanguage: 'ko-KR', articleSection: CATEGORIES[article.category] });
+    publisher: { '@id': base + '/#organization' }, mainEntityOfPage: { '@id': url + '#webpage' }, inLanguage: 'ko-KR', articleSection: article.section || CATEGORIES[article.category] });
   if (breadcrumbs?.length) graph.push({ '@type': 'BreadcrumbList', '@id': url + '#breadcrumb', itemListElement: breadcrumbs.map((item, i) => ({ '@type': 'ListItem', position: i + 1, name: item.name, item: base + item.path })) });
   if (items?.length) graph.push({ '@type': 'ItemList', '@id': url + '#list', numberOfItems: items.length,
-    itemListElement: items.map((item, i) => ({ '@type': 'ListItem', position: i + 1, name: item.title, url: base + '/columns/' + encodeURIComponent(item.slug) })) });
+    itemListElement: items.map((item, i) => ({ '@type': 'ListItem', position: i + 1, name: item.title, url: base + (item.path || '/columns/' + encodeURIComponent(item.slug)) })) });
   return { '@context': 'https://schema.org', '@graph': graph };
 }
 function head(meta, { env = process.env, canIndex = false } = {}) {

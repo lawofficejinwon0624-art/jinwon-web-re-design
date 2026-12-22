@@ -109,7 +109,11 @@ function updateAi(html, items) {
 }
 function sitemap(pages, manifest, env) {
   const base = origin(env), mostRecent = manifest.map(guides.effectiveDate).reduce((a, b) => a > b ? a : b, '');
-  const urls = Object.entries(pages).filter(([route, value]) => !value.meta.noindex && route !== '/columns').map(([route]) => `<url><loc>${esc(base + route)}</loc></url>`);
+  const urls = Object.entries(pages).filter(([route, value]) => !value.meta.noindex && route !== '/columns').map(([route,{meta}]) => {
+    const updated = meta.updated ? `<lastmod>${esc(meta.updated)}</lastmod>` : '';
+    const image = meta.image?.startsWith('/images/cases/cards/') ? `<image:image><image:loc>${esc(base + meta.image)}</image:loc></image:image>` : '';
+    return `<url><loc>${esc(base + route)}</loc>${updated}${image}</url>`;
+  });
   urls.push(`<url><loc>${base}/columns</loc>${mostRecent ? `<lastmod>${esc(mostRecent)}</lastmod>` : ''}</url>`);
   for (const item of manifest) urls.push(`<url><loc>${base}/columns/${esc(item.slug)}</loc><lastmod>${esc(guides.effectiveDate(item))}</lastmod>${tools.material(item) ? `<image:image><image:loc>${base}${tools.imagePath(tools.material(item))}</image:loc></image:image>` : ''}<image:image><image:loc>${base}/columns/${esc(item.slug)}/card.png?v=${esc(encodeURIComponent(tools.version(item)))}</image:loc></image:image></url>`);
   if (urls.length > 50000) throw new Error('SITEMAP_SPLIT_REQUIRED');

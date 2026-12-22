@@ -659,3 +659,26 @@ html:not(.js) .fswitch { display: none; }
 @media print {
   .sheet > section { content-visibility: visible !important; contain-intrinsic-block-size: none !important; }
 }
+/* Homepage case highlights */
+.jc-home { background: #f4f7fb; padding: 76px 0; }
+.jc-home-head,.jc-home-rows a { display:flex; gap:16px; align-items:center; justify-content:space-between; }
+.jc-home-head { margin-bottom:26px; }
+.jc-home-head a { white-space:nowrap; }
+.jc-home-rows { background:#fff; border-radius:18px; padding:0 28px; }
+.jc-home-rows a { padding:24px 0; }
+.jc-home-rows a+a { border-top:1px solid var(--g200); }
+.jc-home-rows a span:first-child { color:var(--blue-d); font-size:15px; font-weight:650; flex-basis:152px; }
+.jc-home-rows a strong { flex:1; font-size:21px; letter-spacing:-.025em; }
+.jc-home-rows a span:nth-child(3) { color:var(--g600); font-size:16px; }
+.jc-home-rows a:hover { color:var(--blue-d); }
+.jc-home p { color:var(--g600); margin-top:18px; font-size:15px; line-height:1.55; }
+@media(max-width:760px) {
+  .jc-home { padding:48px 0; }
+  .jc-home-head .h-lg { font-size:25px; }
+  .jc-home-head a { font-size:14px; }
+  .jc-home-rows { padding:0 18px; }
+  .jc-home-rows a { display:grid; grid-template-columns:1fr 18px; gap:6px; padding:19px 0; }
+  .jc-home-rows a strong { font-size:19px; }
+  .jc-home-rows a span { font-size:14px !important; }
+  .jc-home-rows a .ico { grid-area:1/2/4; }
+}

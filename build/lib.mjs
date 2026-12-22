@@ -86,6 +86,7 @@ const NAV_TARGET = {
   practice: 'practice.html',
   legal: 'legal.html',
   columns: 'columns.html',
+  cases: 'cases.html',
   ai: 'ai.html',
 };
 const markCurrent = (html, root, navKey) => {
@@ -132,7 +133,7 @@ export function page({ file, title, desc, navKey = '', area = '', content, bodyC
   <link rel="stylesheet" href="${root}css/style.css">
   <link rel="stylesheet" href="${root}css/sections.css">
   <link rel="stylesheet" href="${root}css/pages.css">
-  ${navKey === 'practice' ? `<link rel="stylesheet" href="${root}css/property.css">\n  ` : ''}<script src="${root}js/init.js"></script>
+  ${navKey === 'cases' ? `<link rel="stylesheet" href="${root}css/cases.css"><script src="${root}js/cases.js" defer></script>\n  ` : ''}${navKey === 'practice' ? `<link rel="stylesheet" href="${root}css/property.css">\n  ` : ''}<script src="${root}js/init.js"></script>
 </head>
 <body class="sub${bodyClass ? ' ' + bodyClass : ''}" data-root="${root}"${area ? ` data-area="${esc(area)}"` : ''}>
 <a class="skip" href="#main">본문 바로가기</a>

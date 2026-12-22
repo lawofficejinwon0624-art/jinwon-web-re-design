@@ -45,6 +45,15 @@
       ]
     },
     {
+      "source": "/images/cases/judgments/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
       "source": "/css/fonts/pretendard-v1.3.9/:path*",
       "headers": [
         {
@@ -94,6 +103,61 @@
     {
       "source": "/ai.html",
       "destination": "/ai",
+      "permanent": true
+    },
+    {
+      "source": "/cases.html",
+      "destination": "/cases",
+      "permanent": true
+    },
+    {
+      "source": "/cases/fatal-crash-driving-course.html",
+      "destination": "/cases/fatal-crash-driving-course",
+      "permanent": true
+    },
+    {
+      "source": "/cases/fatal-crash-fifteen-million-fine.html",
+      "destination": "/cases/fatal-crash-fifteen-million-fine",
+      "permanent": true
+    },
+    {
+      "source": "/cases/fatal-crash-appeal-one-year.html",
+      "destination": "/cases/fatal-crash-appeal-one-year",
+      "permanent": true
+    },
+    {
+      "source": "/cases/appeal-fine-conversion.html",
+      "destination": "/cases/appeal-fine-conversion",
+      "permanent": true
+    },
+    {
+      "source": "/cases/fatal-crash-community-service.html",
+      "destination": "/cases/fatal-crash-community-service",
+      "permanent": true
+    },
+    {
+      "source": "/cases/fatal-crash-provisional-payment.html",
+      "destination": "/cases/fatal-crash-provisional-payment",
+      "permanent": true
+    },
+    {
+      "source": "/cases/fatal-crash-appeal-ten-months.html",
+      "destination": "/cases/fatal-crash-appeal-ten-months",
+      "permanent": true
+    },
+    {
+      "source": "/cases/fatal-crash-fine-and-settlement.html",
+      "destination": "/cases/fatal-crash-fine-and-settlement",
+      "permanent": true
+    },
+    {
+      "source": "/cases/fatal-crash-suspension-start.html",
+      "destination": "/cases/fatal-crash-suspension-start",
+      "permanent": true
+    },
+    {
+      "source": "/cases/fatal-crash-fine-daily-rate.html",
+      "destination": "/cases/fatal-crash-fine-daily-rate",
       "permanent": true
     },
     {
@@ -266,6 +330,14 @@
     {
       "source": "/practice/eviction",
       "destination": "/api/site?route=/practice/eviction"
+    },
+    {
+      "source": "/cases",
+      "destination": "/api/site?route=/cases"
+    },
+    {
+      "source": "/cases/:slug",
+      "destination": "/api/site?route=/cases/:slug"
     }
   ]
 }

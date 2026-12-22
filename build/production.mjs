@@ -8,6 +8,9 @@ import { members } from './data/members.mjs';
 import { overview, propertyPages, propertyFile } from './data/property.mjs';
 import { build as bundle } from 'esbuild';
 import { buildColumnSheets } from './column-sheets.mjs';
+import { casePages, covers } from './pages/cases.mjs';
+import card from '../server/card.cjs';
+import { Resvg } from '@resvg/resvg-js';
 
 // Keep the current patched sanitizer/parser while avoiding Vercel's disabled
 // synchronous require(ESM) path. Bundle its dependencies into one CommonJS file.
@@ -16,7 +19,8 @@ await bundle({ entryPoints: [path.join(ROOT, 'node_modules/sanitize-html/index.j
   platform: 'node', format: 'cjs', target: 'node24', legalComments: 'inline' });
 
 const decode = value => value.replace(/&(amp|quot|lt|gt|#39);/g, (_, c) => ({ amp: '&', quot: '"', lt: '<', gt: '>', '#39': "'" }[c]));
-const files = ['index.html', 'practice.html', 'activities.html', 'legal.html', 'columns.html', 'ai.html',
+const cases = new Map(casePages().map(entry => [entry.file, entry.meta]));
+const files = ['index.html', 'practice.html', 'activities.html', 'legal.html', 'columns.html', 'ai.html', ...cases.keys(),
   ...propertyPages.map(propertyFile),
   ...['members', 'ai'].flatMap(dir => fs.readdirSync(path.join(ROOT, dir)).filter(name => name.endsWith('.html')).map(name => dir + '/' + name))];
 const pages = {};
@@ -45,6 +49,7 @@ for (const file of files) {
     meta.image = '/images/members/cut/' + member.slug + '-960.webp';
     meta.imageAlt = member.name + ' ' + member.role;
   }
+  if (cases.has(file)) Object.assign(meta, cases.get(file));
   html = seo.replaceHead(html, meta);
   // Keep authoring output inspectable with metadata and safe noindex defaults.
   fs.writeFileSync(path.join(ROOT, file), html);
@@ -55,6 +60,7 @@ for (const file of files) {
     return `${key}="${pathname}${url.search}${url.hash}"`;
   }).replace(/\bsrcset="([^"]*)"/g, (_, values) => `srcset="${values.split(',').map(item => { const [src, size] = item.trim().split(/\s+/); return new URL(src, 'https://local.invalid/' + file).pathname + (size ? ' ' + size : ''); }).join(', ')}"`)
     .replace(/data-root="[^"]*"/, 'data-root="/"');
+  if (route === '/cases') html = html.replaceAll('src="/images/cases/judgments/', 'src="/images/cases/judgments/thumbs/');
   pages[route] = { html, meta, file };
 }
 const generated = path.join(ROOT, 'server/generated');
@@ -68,6 +74,21 @@ fs.copyFileSync(path.join(ROOT, 'favicon.ico'), path.join(output, 'favicon.ico')
 // Never recursively remove user files. Replace only directories owned by this build.
 for (const dir of ['css', 'js', 'images', 'videos']) fs.cpSync(path.join(ROOT, dir), path.join(output, dir), { recursive: true });
 buildColumnSheets(output);
+const caseImages = path.join(output, 'images/cases/cards');
+const judgments = path.join(output, 'images/cases/judgments');
+fs.mkdirSync(path.join(judgments, 'thumbs'), { recursive: true });
+fs.mkdirSync(caseImages, { recursive: true });
+for (const { name, title, subtitle } of covers) {
+  const png = card.renderCard({ category:'traffic', cardTitle:title, cardSubtitle:subtitle }, '진원 실제 사례');
+  fs.writeFileSync(path.join(caseImages, name + '.png'), png);
+  // Use smaller previews only on the list. The detail and zoom keep the supplied file intact.
+  if (name === 'index') continue;
+  const source = fs.readFileSync(path.join(judgments, name + '.png'));
+  const w = source.readUInt32BE(16), h = source.readUInt32BE(20);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w}" height="${h}"><image width="${w}" height="${h}" xlink:href="data:image/png;base64,${source.toString('base64')}"/></svg>`;
+  const thumb = new Resvg(svg, { fitTo: { mode:'width', value:name === covers[1].name ? 700 : 320 } }).render().asPng();
+  fs.writeFileSync(path.join(judgments, 'thumbs', name + '.png'), thumb);
+}
 // Minify the shipped files only; keep readable source files for maintenance.
 for (const dir of ['css', 'js']) {
   for (const file of fs.readdirSync(path.join(ROOT, dir))) {
@@ -81,6 +102,7 @@ fs.writeFileSync(path.join(output, '404.html'), '<!doctype html><html lang="ko">
 
 const routes = ['/', '/columns', '/columns/feed.xml', '/columns/:slug/card.png', '/columns/:slug', '/sitemap.xml', '/rss.xml', '/robots.txt', '/practice', '/activities', '/legal', '/members', '/members/:slug', '/location', '/consult', '/ai', '/ai/:topic', '/api/ai/knowledge'];
 routes.push(...propertyPages.map(item => seo.canonicalPath(propertyFile(item))));
+routes.push('/cases', '/cases/:slug');
 const config = {
   $schema: 'https://openapi.vercel.sh/vercel.json', framework: null,
   buildCommand: 'npm run build', outputDirectory: 'public', trailingSlash: false,
@@ -88,6 +110,7 @@ const config = {
   functions: { 'api/site.js': { maxDuration: 60, includeFiles: '{server/generated/**,assets/**,images/columns/**}' }, 'api/consult.js': { maxDuration: 15 } },
   headers: [
     { source: '/(.*)', headers: Object.entries(security.HEADERS).map(([key, value]) => ({ key, value })) },
+    { source: '/images/cases/judgments/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },
     { source: '/css/fonts/pretendard-v1.3.9/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
   ],
   redirects: [
