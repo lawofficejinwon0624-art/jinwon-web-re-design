@@ -9,7 +9,6 @@ import { overview, propertyPages, propertyFile } from './data/property.mjs';
 import { build as bundle } from 'esbuild';
 import { buildColumnSheets } from './column-sheets.mjs';
 import { casePages, covers } from './pages/cases.mjs';
-import card from '../server/card.cjs';
 import { Resvg } from '@resvg/resvg-js';
 
 // Keep the current patched sanitizer/parser while avoiding Vercel's disabled
@@ -17,6 +16,9 @@ import { Resvg } from '@resvg/resvg-js';
 await bundle({ entryPoints: [path.join(ROOT, 'node_modules/sanitize-html/index.js')],
   outfile: path.join(ROOT, 'server/generated/sanitize.cjs'), bundle: true,
   platform: 'node', format: 'cjs', target: 'node24', legalComments: 'inline' });
+
+// The card renderer loads markdown.cjs, which needs the sanitizer built above.
+const { default: card } = await import('../server/card.cjs');
 
 const decode = value => value.replace(/&(amp|quot|lt|gt|#39);/g, (_, c) => ({ amp: '&', quot: '"', lt: '<', gt: '>', '#39': "'" }[c]));
 const cases = new Map(casePages().map(entry => [entry.file, entry.meta]));
