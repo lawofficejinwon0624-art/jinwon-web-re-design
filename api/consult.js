@@ -50,13 +50,23 @@ function sameOrigin(req, env) {
 
 const { sender, formatTime, formatPhone } = require('../server/consult-telegram.cjs');
 const { outbox } = require('../server/consult-outbox.cjs');
+const { waitUntil } = require('@vercel/functions');
 
 // Coalesce simultaneous clicks here. Daily reservations are shared in production.
-function createHandler({ env = process.env, fetchImpl, now = Date.now, timeoutMs = 6000, store, receiptStorage, deliveryQueue } = {}) {
+function createHandler({ env = process.env, fetchImpl, now = Date.now, timeoutMs = 6000, store, receiptStorage, deliveryQueue, defer=env.VERCEL_ENV==='production' ? waitUntil : null } = {}) {
   const telegram = sender(env,fetchImpl,timeoutMs);
   const queue = deliveryQueue || ((env.KV_REST_API_URL || env.UPSTASH_REDIS_REST_URL)
     ? outbox(env,{now,send:telegram}) : null);
-  const getReceipts = createReceipts({env, now, storage:receiptStorage, queue});
+  function background(item) {
+    if (!defer || !queue) return;
+    const log=()=>console.warn('consult_delivery_background_deferred');
+    try {
+      if (item.pending) defer(queue.resume(item.id).catch(log));
+      // Also recover older due jobs after a previous invocation was interrupted.
+      defer(queue.flush().catch(log));
+    } catch { log(); }
+  }
+  const getReceipts = createReceipts({env, now, storage:receiptStorage, queue, background});
   const reserve = createLimit(env, now, store);
   const deliveries = new Map();
   const rates = new Map();
@@ -98,14 +108,6 @@ function createHandler({ env = process.env, fetchImpl, now = Date.now, timeoutMs
     if (!ip) return reply(res, 503, 'temporarily_unavailable');
     const clientKey = hash(ip);
     const send = async (text, replyTo) => (await telegram(text,replyTo)).messageId;
-    // One authorized non-customer delivery check. Single use across instances.
-    if (body?.action==='history' && env.VERCEL_ENV==='production' && Date.now()<1798033347065 &&
-        require('node:crypto').createHash('sha256').update(String(req.headers['x-release-check']||'')).digest('hex')==='26f81b11934f9bba47955a06d172184ac1612e1eb76db23ddc9d6a42bc5589a2') {
-      const run=require('../server/consult-limit.cjs').redisCommand(env);
-      if(await run(['SET','jw:{consult}:check:26f81b11934f9bba47955a06d172184ac1612e1eb76db23ddc9d6a42bc5589a2','once','NX','EX','3600'])!=='OK') return reply(res,409,'used');
-      const result=await telegram('[진원 홈페이지 전송 테스트] 실제 상담이 아닙니다.');
-      return reply(res,200,null,{confirmed:Boolean(result.messageId),category:result.error,status:result.status});
-    }
     const receipts = getReceipts(req,res,token,clientKey);
     if (body?.action !== undefined) {
       try {
@@ -161,6 +163,7 @@ function createHandler({ env = process.env, fetchImpl, now = Date.now, timeoutMs
         }
         const data=await slot.finish(true);
         await receipts.attempt(savedItem);
+        background(savedItem);
         return [200,null,data];
       }
       // Local development without a durable Redis store cannot promise retries.

@@ -7,7 +7,7 @@ const {outbox}=require('../server/consult-outbox.cjs');
 const env={CONSULT_TELEGRAM_BOT_TOKEN:'123:test',CONSULT_TELEGRAM_CHAT_ID:'-777',CRON_SECRET:'cron-synthetic-secret'};
 const body={phone:'01000001111',content:'가상 접수 확인',consent:true,receipt:true};
 
-function setup() {
+function setup(defer) {
   const jobs=new Map(), rows=new Map(), events=[];
   const queue={
     async commit(key,value,previous,row) {
@@ -18,10 +18,10 @@ function setup() {
       return 'ok';
     },
     async pending(items){ for(const item of items) item.pending=jobs.has(item.id); },
-    async deliver(id){assert(jobs.has(id));if(events.at(-1)==='send')return 'skipped';events.push('send');return 'pending';},
+    async deliver(id){assert(jobs.has(id));events.push('send');return 'pending';},
   };
   const receiptStorage={read:async keys=>new Map(keys.map((k,i)=>[i,rows.get(k)]).filter(([,v])=>v))};
-  const handler=createHandler({env,receiptStorage,deliveryQueue:queue});
+  const handler=createHandler({env,receiptStorage,deliveryQueue:queue,defer});
   async function post(body,cookie) {
     const req={method:'POST',body,socket:{remoteAddress:'127.0.0.1'},
       headers:{host:'test.invalid',origin:'https://test.invalid','content-type':'application/json',cookie}};
@@ -102,4 +102,35 @@ test('an edit before initial delivery includes the original consultation and the
   assert.match(full,/재전송/);
   assert.match(full,/12345678/);
   assert(!notification(job,42,false).includes(body.content));
+});
+
+test('a pending receipt schedules work without blocking the response and also drains earlier jobs',async()=>{
+  const tasks=[];
+  const {queue,post}=setup(p=>tasks.push(p));
+  let id,drains=0,release;
+  queue.resume=async key=>{id=key;await new Promise(resolve=>{release=resolve;});};
+  queue.flush=async()=>{drains++;};
+  const result=await post(body);
+  assert.equal(result.status,200);
+  assert.equal(id,result.item.id);
+  assert.equal(drains,1);
+  assert.equal(tasks.length,2);
+  release();
+  await Promise.all(tasks);
+});
+
+test('automatic delivery respects the due time and stops when another worker has the job',async()=>{
+  let time=0,calls=0;
+  const queue=outbox(env,{now:()=>time,run:async args=>{
+    if(args[0]==='ZSCORE')return '15000';
+    if(args[0]==='EVAL') {
+      assert(time>=15000);
+      calls++;
+      return [];
+    }
+    throw Error('unexpected');
+  }});
+  await queue.resume('private-test',async ms=>{time+=ms;});
+  assert.equal(calls,1);
+  assert.equal(time,15100);
 });

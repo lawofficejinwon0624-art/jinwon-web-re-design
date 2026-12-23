@@ -125,7 +125,7 @@ const config = {
   $schema: 'https://openapi.vercel.sh/vercel.json', framework: null,
   buildCommand: 'npm run build', outputDirectory: 'public', trailingSlash: false,
   installCommand: 'npm ci --ignore-scripts',
-  functions: { 'api/site.js': { maxDuration: 60, includeFiles: '{server/generated/**,assets/**,images/columns/**}' }, 'api/consult.js': { maxDuration: 30, regions: ['icn1'] } },
+  functions: { 'api/site.js': { maxDuration: 60, includeFiles: '{server/generated/**,assets/**,images/columns/**}' }, 'api/consult.js': { maxDuration: 300, regions: ['icn1'] } },
   headers: [
     { source: '/(.*)', headers: Object.entries(security.HEADERS).map(([key, value]) => ({ key, value })) },
     { source: '/images/cases/judgments/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },

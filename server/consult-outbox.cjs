@@ -1,5 +1,6 @@
 'use strict';
 const { randomUUID } = require('node:crypto');
+const { setTimeout: sleep } = require('node:timers/promises');
 const { redisCommand } = require('./consult-limit.cjs');
 const { derive, encrypt, decrypt } = require('./consult-crypto.cjs');
 const { sender, notification } = require('./consult-telegram.cjs');
@@ -94,6 +95,24 @@ function outbox(env, {run=redisCommand(env),now=Date.now,send=sender(env),prefix
     }
     return 'sent';
   }
+  // Continue after the HTTP response within the bounded Vercel invocation.
+  // Redis, rather than a timer alone, controls the next eligible delivery time.
+  async function resume(id, pause=sleep) {
+    const deadline=now()+250000;
+    for(let i=0;i<5 && now()<deadline;i++) {
+      try {
+        const score=await twice(()=>run(['ZSCORE',due,id]));
+        if(score==null || !Number.isFinite(Number(score)) || Number(score)>deadline) return;
+        const delay=Math.max(0,Number(score)-now());
+        if(delay) await pause(delay+100);
+        const result=await deliver(id);
+        if(result==='sent' || result==='skipped') return;
+      } catch {
+        if(now()+5000>deadline) return;
+        await pause(5000);
+      }
+    }
+  }
   async function flush() {
     const ids=await run(['ZRANGEBYSCORE',due,'-inf',String(now()),'LIMIT','0','10']);
     const started=Date.now();
@@ -108,7 +127,7 @@ function outbox(env, {run=redisCommand(env),now=Date.now,send=sender(env),prefix
     }
     return count;
   }
-  return {commit,deliver,pending,flush};
+  return {commit,deliver,pending,flush,resume};
 }
 
 async function checkOutbox(env,run=redisCommand(env)) {

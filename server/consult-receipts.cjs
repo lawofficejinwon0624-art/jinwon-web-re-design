@@ -90,7 +90,7 @@ function publicItem(row, code) {
   return { id, phone, content, time, until, revision, changed: revision>0, code:display(code) };
 }
 
-function createReceipts({env, now, storage=receiptStore(env), queue}) {
+function createReceipts({env, now, storage=receiptStore(env), queue, background=()=>{}}) {
   return function receipts(req, res, secret, ip) {
     const browser = accessCookie(req, res, secret, now());
     const recordKey = code => derive(secret,'record',code);
@@ -111,7 +111,7 @@ function createReceipts({env, now, storage=receiptStore(env), queue}) {
         try {
           await queue.pending(items);
           const waiting=items.find(item=>item.pending);
-          if (waiting) await attempt(waiting);
+          if (waiting) background(waiting);
         }
         catch { items.forEach(item=>{item.pending=true;}); }
       }
@@ -166,7 +166,9 @@ function createReceipts({env, now, storage=receiptStore(env), queue}) {
           const updated={...row,phone,revision:row.revision+1};
           const job={...updated,previousPhone:row.phone,changedAt:now()};
           if(await queue.commit(storageKey(code),encrypt(key,updated),value,job)!=='ok') return [409,'stale'];
-          return [200,null,{item:await attempt(publicItem(updated,code))}];
+          const item=await attempt(publicItem(updated,code));
+          background(item);
+          return [200,null,{item}];
         }
         const nonce=randomUUID(), redisKey=storageKey(code);
         const lock=await storage.lock(redisKey,value,nonce);
