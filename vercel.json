@@ -11,7 +11,7 @@
       "includeFiles": "{server/generated/**,assets/**,images/columns/**}"
     },
     "api/consult.js": {
-      "maxDuration": 15
+      "maxDuration": 25
     }
   },
   "headers": [

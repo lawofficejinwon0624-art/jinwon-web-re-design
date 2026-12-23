@@ -2,6 +2,7 @@
 
 const { createHmac } = require('node:crypto');
 const { createLimit } = require('../server/consult-limit.cjs');
+const { createReceipts } = require('../server/consult-receipts.cjs');
 const { secure } = require('../server/security.cjs');
 
 const MAX_BODY_BYTES = 8192;
@@ -47,8 +48,18 @@ function sameOrigin(req, env) {
   } catch { return false; }
 }
 
+function formatPhone(phone) {
+  return [phone.slice(0,3),phone.slice(3,-4),phone.slice(-4)].join('-');
+}
+const koreanTime = new Intl.DateTimeFormat('ko-KR', {
+  timeZone: 'Asia/Seoul', year:'numeric', month:'2-digit', day:'2-digit',
+  hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false,
+});
+function formatTime(time) { return koreanTime.format(new Date(time)); }
+
 // Coalesce simultaneous clicks here. Daily reservations are shared in production.
-function createHandler({ env = process.env, fetchImpl = (...args) => fetch(...args), now = Date.now, timeoutMs = 8000, store } = {}) {
+function createHandler({ env = process.env, fetchImpl = (...args) => fetch(...args), now = Date.now, timeoutMs = 8000, store, receiptStorage } = {}) {
+  const getReceipts = createReceipts({env, now, storage:receiptStorage});
   const reserve = createLimit(env, now, store);
   const deliveries = new Map();
   const rates = new Map();
@@ -70,7 +81,7 @@ function createHandler({ env = process.env, fetchImpl = (...args) => fetch(...ar
     const phone = typeof body?.phone === 'string' ? body.phone.replace(/[\s-]/g, '') : '';
     const content = typeof body?.content === 'string'
       ? body.content.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim() : '';
-    if (!/^(010\d{8}|01[16789]\d{7,8})$/.test(phone) || !content || content.length > 1000 || body?.consent !== true) {
+    if (body?.action === undefined && (!/^(010\d{8}|01[16789]\d{7,8})$/.test(phone) || !content || content.length > 1000 || body?.consent !== true)) {
       return reply(res, 422, 'invalid_request');
     }
 
@@ -89,6 +100,37 @@ function createHandler({ env = process.env, fetchImpl = (...args) => fetch(...ar
     const ip = String(clientIp || '').split(',')[0].trim();
     if (!ip) return reply(res, 503, 'temporarily_unavailable');
     const clientKey = hash(ip);
+    const send = async (text, replyTo) => {
+      try {
+        const response = await fetchImpl(`https://api.telegram.org/bot${token}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: chatId, text,
+            ...(replyTo ? {reply_parameters:{message_id:replyTo,allow_sending_without_reply:true}} : {}),
+            link_preview_options: { is_disabled: true } }),
+          signal: AbortSignal.timeout(timeoutMs),
+        });
+        const data = await response.json();
+        return response.ok && data.ok === true && Number.isInteger(data.result?.message_id) &&
+          String(data.result?.chat?.id) === chatId ? data.result.message_id : false;
+      } catch {
+        // Never log tokens, contact details, or a provider URL containing a token.
+        return false;
+      }
+    };
+    const receipts = getReceipts(req,res,token,clientKey);
+    if (body?.action !== undefined) {
+      try {
+        const change = (original, next) => send([
+          '[연락처 정정] 아래 새 번호로 연락해 주세요.',
+          '새 연락처: ' + formatPhone(next),
+          '이전 연락처: ' + formatPhone(original.phone),
+          '원문의 접수 시간: ' + formatTime(original.time) + ' (한국시간)',
+          '변경 시간: ' + formatTime(time) + ' (한국시간)',
+        ].join('\n'), original.messageId);
+        return reply(res,...await receipts.action(body,phone,change));
+      } catch { return reply(res,503,'temporarily_unavailable'); }
+    }
     const rate = rates.get(clientKey) || { pendingOrRejected: 0, phones: new Set(), expiresAt: time + RATE_WINDOW_MS };
     const phoneKey = hash(phone);
     if (rate.pendingOrRejected >= 30 || (!rate.phones.has(phoneKey) && rate.phones.size >= 5) || deliveries.size >= MAX_CACHE_ENTRIES || rates.size >= MAX_CACHE_ENTRIES) {
@@ -99,37 +141,19 @@ function createHandler({ env = process.env, fetchImpl = (...args) => fetch(...ar
     rate.phones.add(phoneKey);
     rates.set(clientKey, rate);
     const previous = deliveries.get(deliveryKey);
-    if (previous) return reply(res, ...await previous.result);
+    if (previous) {
+      const [status, error, data] = await previous.result;
+      if (status !== 200) return reply(res, status, error, data);
+      // Only the originating request may receive a fresh code or cookie.
+      return reply(res, 200, null, {...data, repeated:true});
+    }
 
-    const formattedPhone = phone.length === 11
-      ? `${phone.slice(0, 3)}-${phone.slice(3, 7)}-${phone.slice(7)}`
-      : `${phone.slice(0, 3)}-${phone.slice(3, 6)}-${phone.slice(6)}`;
-    const receivedAt = new Intl.DateTimeFormat('ko-KR', {
-      timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
-      hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
-    }).format(new Date(time));
     const text = [
-      `연락처: ${formattedPhone}`,
-      `내용: ${content}`,
-      `접수 시간: ${receivedAt} (한국시간)`,
+      '연락처: ' + formatPhone(phone),
+      '내용: ' + content,
+      '접수 시간: ' + formatTime(time) + ' (한국시간)',
     ].join('\n');
 
-    const send = async () => {
-      try {
-        const response = await fetchImpl(`https://api.telegram.org/bot${token}/sendMessage`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ chat_id: chatId, text, link_preview_options: { is_disabled: true } }),
-          signal: AbortSignal.timeout(timeoutMs),
-        });
-        const data = await response.json();
-        return response.ok && data.ok === true && Number.isInteger(data.result?.message_id) &&
-          String(data.result?.chat?.id) === chatId;
-      } catch {
-        // Never log tokens, contact details, or a provider URL containing a token.
-        return false;
-      }
-    };
     const result = (async () => {
       let slot;
       try { slot = await reserve(time, hash, phone, ip, deliveryKey); }
@@ -139,9 +163,9 @@ function createHandler({ env = process.env, fetchImpl = (...args) => fetch(...ar
       if (slot.status === 'busy') return [429, 'please_wait'];
       if (slot.status === 'failed') return [502, 'delivery_unconfirmed'];
       if (slot.status === 'repeat') return [200, null, slot.data];
-      const accepted = await send();
-      const data = await slot.finish(accepted);
-      return accepted ? [200, null, data] : [502, 'delivery_unconfirmed'];
+      const messageId = await send(text);
+      const data = await slot.finish(Boolean(messageId));
+      return messageId ? [200, null, data, messageId] : [502, 'delivery_unconfirmed'];
     })();
     deliveries.set(deliveryKey, { result, expiresAt: time + DUPLICATE_WINDOW_MS });
     const response = await result;
@@ -151,7 +175,19 @@ function createHandler({ env = process.env, fetchImpl = (...args) => fetch(...ar
     deliveries.delete(deliveryKey);
     const retryAt = response[2]?.until ?? response[2]?.usage?.until;
     if (response[0] === 429 && retryAt) res.setHeader('Retry-After', String(Math.ceil((retryAt - time) / 1000)));
-    return reply(res, ...response);
+    const [status, error, data, messageId] = response;
+    if (status !== 200 || body.receipt !== true) return reply(res,status,error,data);
+    let item;
+    try {
+      if (data.repeated) {
+        // Never mint another credential from a replay of a phone and message.
+        const history = await receipts.history();
+        item = history?.find(record=>record.id===data.id);
+      } else {
+        item = await receipts.issue({id:data.id, phone, content, time, messageId});
+      }
+    } catch { /* Confirm the actual delivery, but do not promise a stored receipt. */ }
+    return reply(res,200,null,{...data,item});
   };
 }
 

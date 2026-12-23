@@ -426,6 +426,79 @@ html:not(.js) .fswitch { display: none; }
   .callback__head h3 { font-size: 16px; }
 }
 
+.phone-check { padding: 0; border: none; border-radius: 24px; width: min(416px, calc(100% - 32px)); margin: auto; color: var(--g900); background: #fff; text-align: center; }
+.phone-check::backdrop { background: rgba(0, 0, 0, .72); }
+.phone-check__box { padding: 28px 20px 20px; }
+.phone-check__label { color: #1464c8; font-size: 14px; font-weight: 700; }
+.phone-check h3 { margin: 6px 0 20px; font-size: clamp(19px, 5.3vw, 23px); line-height: 1.4; }
+.phone-check input { border: 1px solid #cfdef5; border-radius: 14px; padding: 15px 6px; font: inherit; font-size: clamp(23px, 6.4vw, 29px); font-weight: 700; letter-spacing: .01em; background: #f1f6ff; color: #174f9e; text-align: center; width: 100%; font-variant-numeric: tabular-nums; }
+.phone-check input:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
+.phone-check p { font-size: 14px; margin: 10px 0 0; color: var(--g600); line-height: 1.55; }
+.phone-check .phone-check__error { color: #b42424; }
+.phone-check__actions { display: flex; gap: 8px; margin-top: 24px; }
+.phone-check__actions button { min-height: 50px; border-radius: 14px; font-weight: 700; font-size: 16px; }
+.phone-check__cancel { flex: 1; color: var(--g700); background: var(--g100); }
+.phone-check__send { flex: 1.55; color: white; background: #1768d6; }
+.phone-check button:disabled { opacity: .65; cursor: wait; }
+body:has(.phone-check[open]) { overflow: hidden; }
+
+.callback__done { padding: 24px 20px 20px; gap: 8px; }
+.callback__done .callback__check { width: 42px; height: 42px; font-size: 22px; margin-bottom: 4px; }
+.callback__receipt { color: #c7ced9; font-size: 15px; line-height: 1.6; }
+.callback__number { font-size: clamp(26px, 7vw, 32px); letter-spacing: .01em; font-weight: 730; line-height: 1.35; font-variant-numeric: tabular-nums; color: white; margin-top: 7px; }
+.callback__fix, .callback__find, .callback__change { border-radius: 40px; padding: 12px 17px; font-weight: 650; font-size: 15px; line-height: 1.4; color: #a4ceff; background: #213149; }
+.callback__fix { background: #1768d6; color: white; width: 100%; margin-top: 4px; font-size: 16px; }
+.callback__saved:not(:empty), .callback__feedback:not(:empty) { font-size: 14px; color: #a4ceff; margin-top: 8px; }
+.callback__done details, .callback__recover { margin-top: 9px; border-top: 1px solid #34383f; padding-top: 6px; width: 100%; font-size: 14px; color: #d2d9e2; text-align: left; }
+.callback__code summary, .callback__recover summary, .callback__history li summary { cursor: pointer; padding: 11px 0; font-weight: 600; }
+.callback__code p, .callback__recover p { line-height: 1.55; color: var(--g400); font-size: 13px; }
+.callback__code code { display: block; margin: 10px 0; font: 600 15px/1.6 monospace; user-select: all; word-break: break-all; }
+.callback__copy { background: #2c3541; padding: 11px 14px; border-radius: 10px; color: white; }
+.callback__recover input { font: inherit; font-size: 16px; width: 100%; padding: 12px; border-radius: 12px; margin: 12px 0; background: #fff; color: #121923; border: 0; }
+.callback__history li summary { font-size: 15px; color: #d7e8fe; }
+.callback__history li time { display: inline-block; margin-right: 8px; font-weight: 500; }
+.callback__history li .callback__contact { font-size: 22px; font-weight: 650; color: white; }
+.callback__history li .callback__label { font-size: 13px; margin: 12px 0 0; color: #a9b3c0; }
+.callback__history li .callback__row { gap: 5px; }
+.callback__change { padding: 10px 12px; font-size: 14px; }
+.callback__history ol { max-height: min(530px,62svh); }
+.callback__history li { margin-top: 12px; padding-top: 8px; }
+.callback__history li p { margin-top: 4px; }
+.callback__tools .callback__view { flex: 1; }
+.callback:not(.is-done) .callback__tools { margin: 0; }
+.callback__tools .callback__again { background: #25282d; }
+.callback__tools .callback__again:hover { background: #343941; }
+.callback__entry { margin: 0 auto 16px; min-height: 44px; justify-content: center; gap: 8px; align-items: center; display: flex; width: 100%; font-size: 15px; background: #171c24; color: #a2ccff; border-radius: 14px; font-weight: 600; }
+.callback__entry::after { content: "›"; font-size: 20px; }
+.callback.is-done .callback__entry { display: none; }
+.callback:not(.is-done) .callback__tools { display: none; }
+.callback:not(.is-done) .callback__history { margin: 0 0 18px; }
+.callback__hint { font-size: 13px; color: #b7c4d6; line-height: 1.55; text-align: left; max-width: 480px; margin: 9px auto 0; }
+.callback.is-done .callback__hint { display: none; }
+.callback__history button:disabled { opacity: .5; }
+.callback .callback__history .callback__feedback { line-height: 1.6; }
+@media(max-width:480px){
+  .callback__done { padding: 22px 16px 12px; }
+  .callback__receipt { font-size: 14px; }
+  .callback__history li .callback__contact { font-size: 20px; }
+  .callback__code summary { font-size: 13px; }
+}
+
+.callback__done .callback__code, .callback__history li .callback__code { display:block; border-top:1px solid #383c43; margin:6px 0 0; padding:10px 0 0; width:100%; text-align:left; }
+.callback__done.is-reviewing .callback__code { display:none }
+.callback__done .receipt-code__head, .callback__history li .receipt-code__head { display:flex; align-items:center;justify-content:space-between; gap:4px; color:#ebeff5; font-size:15px; font-weight:650; }
+.callback__code .callback__copy { font-size:14px; font-weight:650; color:#a8d1ff; padding:10px 15px; background:#203451; border-radius:30px; min-height:40px; }
+.callback__code .callback__copy.copied {background:#133f35;color:#96efd4}
+.callback__code code { font-size:clamp(14px,4.6vw,18px); letter-spacing:.02em; color:#fff; user-select:all; -webkit-user-select:all; margin:6px 0; font-family:Consolas,monospace; }
+.callback__code p, .callback__history li .callback__code p { color:#aeb9cb; margin:6px 0 4px; font-size:13px; line-height:1.55; }
+.callback__recover .callback__lost {margin-top:14px}
+.callback__lost a {color:#a8d1ff;text-decoration:underline}
+.callback__history li .callback__code {border:0;padding-top:5px}
+.callback__history li .callback__row {margin-bottom:8px}
+.callback__saved:not(:empty){font-size:13px;margin:2px 0}
+.callback__done strong {font-size:clamp(19px,5.2vw,23px)}
+.callback__done {padding-bottom:18px}
+
 .consult__alt { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 26px; }
 .consult__alt .btn { font-size: 17px; height: 54px; }
 .consult__alt .btn .ico { font-size: 20px; }

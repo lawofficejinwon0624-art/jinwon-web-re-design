@@ -49,18 +49,26 @@ redis.call('SET',duplicate,action == 'accept' and 'ok:'..id or 'failed','PX',ttl
 return {'done',id,count(phone)}
 `;
 
-function redisStore(env, request = fetch) {
+function redisCommand(env, request = fetch) {
   const url = env.UPSTASH_REDIS_REST_URL || env.KV_REST_API_URL;
   const token = env.UPSTASH_REDIS_REST_URL ? env.UPSTASH_REDIS_REST_TOKEN : env.KV_REST_API_TOKEN;
-  return async (keys, action, id, until) => {
+  return async command => {
     if (!url || !token || new URL(url).protocol !== 'https:') throw Error('unavailable');
     const response = await request(url, {
       method: 'POST', redirect: 'error', signal: AbortSignal.timeout(2000),
       headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-      body: JSON.stringify(['EVAL', SCRIPT, '3', ...keys, action, id, String(until), String(DUPLICATE_MS), String(PHONE_MAX), String(IP_MAX)]),
+      body: JSON.stringify(command),
     });
     if (!response.ok) throw Error('unavailable');
-    const { result } = await response.json();
+    const { result, error } = await response.json();
+    if (error || result === undefined) throw Error('unavailable');
+    return result;
+  };
+}
+function redisStore(env, request) {
+  const run = redisCommand(env, request);
+  return async (keys, action, id, until) => {
+    const result = await run(['EVAL', SCRIPT, '3', ...keys, action, id, String(until), String(DUPLICATE_MS), String(PHONE_MAX), String(IP_MAX)]);
     if (!Array.isArray(result)) throw Error('unavailable');
     return result;
   };
@@ -138,4 +146,4 @@ async function checkStore(env, run = redisStore(env)) {
     throw Error('Consultation counter check failed. Verify the production Redis connection and script permissions.');
   }
 }
-module.exports = { createLimit, redisStore, memoryStore, checkStore };
+module.exports = { createLimit, redisCommand, redisStore, memoryStore, checkStore };

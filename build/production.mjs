@@ -10,11 +10,17 @@ import { build as bundle } from 'esbuild';
 import { buildColumnSheets } from './column-sheets.mjs';
 import { casePages, covers } from './pages/cases.mjs';
 import { Resvg } from '@resvg/resvg-js';
+import receiptStorage from '../server/consult-receipts.cjs';
 import counters from '../server/consult-limit.cjs';
 
 // Do not replace a working production form with an unreachable counter service.
 if (process.env.VERCEL_ENV === 'production') {
+  if (!process.env.CONSULT_TELEGRAM_BOT_TOKEN?.trim() || !process.env.CONSULT_TELEGRAM_CHAT_ID?.trim()) {
+    throw Error('Missing consultation notification configuration.');
+  }
   await counters.checkStore(process.env);
+  await receiptStorage.checkReceiptStore(process.env);
+  console.log('문의 내역 저장·조회·정정 검증 완료');
   console.log('상담 횟수 저장소 쓰기·조회 검증 완료');
 }
 
@@ -116,7 +122,7 @@ const config = {
   $schema: 'https://openapi.vercel.sh/vercel.json', framework: null,
   buildCommand: 'npm run build', outputDirectory: 'public', trailingSlash: false,
   installCommand: 'npm ci --ignore-scripts',
-  functions: { 'api/site.js': { maxDuration: 60, includeFiles: '{server/generated/**,assets/**,images/columns/**}' }, 'api/consult.js': { maxDuration: 15 } },
+  functions: { 'api/site.js': { maxDuration: 60, includeFiles: '{server/generated/**,assets/**,images/columns/**}' }, 'api/consult.js': { maxDuration: 25 } },
   headers: [
     { source: '/(.*)', headers: Object.entries(security.HEADERS).map(([key, value]) => ({ key, value })) },
     { source: '/images/cases/judgments/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },
