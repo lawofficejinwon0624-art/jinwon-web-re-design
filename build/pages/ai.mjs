@@ -265,7 +265,8 @@ const topicPage = (g) => {
             <p>공개 문답은 일반적인 법률 정보이며 개별 사건의 결론을 대신하지 않습니다. 실제 대응은 사건 경위, 가입 약관, 진료와 증빙 자료를 함께 확인한 뒤 결정해야 합니다.</p>
           </div>
           ${g.items.map(answer).join('\n          ')}
-          <!-- TOPIC-COLUMNS:START --><!-- TOPIC-COLUMNS:END -->
+          ${g.key === 'traffic' ? `<a class="textlink" href="{{root}}cases.html#compare">교통사고 판결문 두 건 비교하기${ico('chev')}</a>
+          ` : ''}<!-- TOPIC-COLUMNS:START --><!-- TOPIC-COLUMNS:END -->
         </div>
       </div>
       <div class="parea__more reveal">

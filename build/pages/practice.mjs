@@ -130,7 +130,8 @@ const core = (a) => {
           <a class="golink" href="{{root}}columns.html?cat=${a.more.cat}"><span class="golink__ico">${ico('book')}</span><span><b>${esc(a.more.catLabel)}</b><small>사건의 쟁점부터 놓치기 쉬운 권리까지</small></span>${ico('chev')}</a>
           <a class="golink" href="{{root}}ai/${a.more.cat}.html"><span class="golink__ico">${ico('spark')}</span><span><b>${esc(a.more.qnaLabel)}</b><small>공식 자료에 근거해 정리한 문답</small></span>${ico('chev')}</a>
         </div>
-        <!-- PRACTICE-COLUMNS:${a.more.cat} -->
+        ${a.more.cat === 'traffic' ? `<a class="textlink" href="{{root}}cases.html">교통사고 사망사고 벌금형과 집행유예 실제 사례${ico('chev')}</a>
+        ` : ''}<!-- PRACTICE-COLUMNS:${a.more.cat} -->
       </div>
     </section>`;
 };

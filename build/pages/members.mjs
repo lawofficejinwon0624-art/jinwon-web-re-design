@@ -54,7 +54,8 @@ export default function memberPages() {
           </ul>
           ${list('주요 경력', m.career)}
           ${list('자격 · 이력', m.creds)}
-          <div class="mpro__cta reveal">
+          ${m.slug === 'kwon-jinwon' ? `<a class="textlink" href="{{root}}cases.html">담당한 교통사고 형사사건 판결 보기${ico('chev')}</a>
+          ` : ''}<div class="mpro__cta reveal">
             <a class="btn btn--primary" href="#consult">빠른 상담신청</a>
             <a class="btn btn--soft" href="tel:15514308">${ico('phone')}전화상담 1551-4308</a>
           </div>

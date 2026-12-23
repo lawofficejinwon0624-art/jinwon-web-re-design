@@ -88,3 +88,21 @@ test('specific orders retain different conversion rates, terms and additional ob
   assert.match(body('fatal-crash-driving-course'),/사회봉사 80시간 · 준법운전강의 40시간/);
   assert.match(body('fatal-crash-driving-course'),/판결 확정일부터 3년/);
 });
+test('case discovery and judgment comparison stay usable without client scripts',async()=>{
+  const {html}=await get('/cases');
+  assert.ok(html.includes('법률사무소 진원이 맡은 교통사고 형사사건'));
+  const cards=[...html.matchAll(/<a class="jc-item" data-tags="([^"]+)"[^>]*data-case="([^"]+)"/g)];
+  assert.equal(cards.length,10);
+  assert.deepEqual(cards.filter(m=>!m[1].split(' ').includes('fatal')).map(m=>m[2]),['appeal-fine-conversion']);
+  const compare=html.split('id="compare"')[1].split('</section>')[0];
+  assert.equal((compare.match(/<option /g)||[]).length,20);
+  assert.ok(compare.includes('scope="row"') && compare.includes('5만 원') && compare.includes('10만 원'));
+  for (const path of routes) {
+    const page=(await get(path)).html;
+    const article=graph(page).find(node=>node['@type']==='Article');
+    assert.ok(article.dateModified>article.datePublished);
+    assert.equal(article.mentions.url,base+'/members/kwon-jinwon');
+    for (const id of ['judgment','issue','sheet','faq','sources']) assert.ok(page.includes('id="'+id+'"'),path);
+    if(path.endsWith('appeal-fine-conversion')) assert.doesNotMatch(article.headline,/사망|치사/);
+  }
+});
