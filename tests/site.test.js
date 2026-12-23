@@ -187,7 +187,7 @@ test('optional index reads are bounded, deduplicate by slug and tolerate an unav
     if (page === 2) throw new Error('timeout');
     return { items: [baseArticle, second] };
   } }, { items: [baseArticle], pageSize: 12, total: 10000 });
-  assert.deepEqual(calls, [[2, 1400], [3, 1400]]);
+  assert.deepEqual(calls, [[2, 1400], [3, 1400], [4, 1400]]);
   assert.deepEqual(result, [baseArticle, second]);
 });
 

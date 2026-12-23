@@ -92,12 +92,40 @@ function review(item, pages) {
   const day = confirmed ? new Date(Date.parse(item.publishedAt) + 9 * 3600000).toISOString().slice(0, 10) : '';
   return { team, day };
 }
-function people({ team, day }) {
-  if (!team.length) return '';
-  const title = day ? '최초 발행본 검토' : '법률·손해사정 상담팀';
-  const time = day ? `<time datetime="${day}">검토일 ${day.replaceAll('-', '. ')}.</time>` : '';
-  return `<section class="column-team" aria-labelledby="column-team-title"><div><h2 id="column-team-title">${title}</h2>${time}</div>
-  <div class="column-team__list">${team.map(p=>`<a href="${esc(p.path)}"><img src="${esc(p.image)}" width="76" height="90" loading="lazy" decoding="async" alt="${esc(p.name + ' ' + p.role)} 프로필 사진"><span><b>${esc(p.name)} <small>${esc(p.role)}</small></b><span>${esc(p.field)}</span><em>프로필 보기 <span aria-hidden="true">↗</span></em></span></a>`).join('')}</div></section>`;
+// One set of links for the visible cards and their structured data.
+function guideCover(item) {
+  return '/columns/' + encodeURIComponent(item.slug) + '/card.png?layout=square&v=' + encodeURIComponent(version(item));
+}
+function readingList({team = [], day} = {}, related = []) {
+  const people = team.map(p => ({ type:'Person', name:p.name + ' ' + p.role, path:p.path,
+    image:p.image, detail:p.field, label:day ? '최초 발행본 검토' : '상담팀' }));
+  const articles = related.map(a => ({ type:'Article', name:a.title, path:'/columns/' + a.slug,
+    image:guideCover(a), detail:'발행 ' + new Date(a.publishedAt).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'}), label:'관련 칼럼' }));
+  const seen = new Set(), images = new Set();
+  return [articles[0], ...people, ...articles.slice(1)].filter(row=>{
+    if (!row || seen.has(row.path) || images.has(row.image)) return false;
+    seen.add(row.path); images.add(row.image);
+    return true;
+  });
+}
+function people({ day } = {}, list = []) {
+  if (!list.length) return '';
+  const time = day ? `<time datetime="${day}">최초 발행본 검토일 ${day.replaceAll('-', '. ')}.</time>` : '';
+  const heading = list.every(x=>x.type==='Article') ? '함께 읽는 칼럼' :
+    (day ? '검토진' : '상담팀') + (list.some(x=>x.type==='Article') ? '과 관련 칼럼' : ' 소개');
+  const links = list.map(p=>{
+    const person=p.type==='Person';
+    return `<li><a class="column-pick${person?' column-pick--profile':''}" href="${esc(p.path)}">
+      <img src="${esc(p.image)}" width="600" height="600" loading="lazy" decoding="async" alt="${esc(p.name)} ${person?'프로필 사진':'칼럼 표지'}">
+      <span class="column-pick__label">${p.label} <span aria-hidden="true">↗</span></span>
+      <strong>${esc(p.name)}</strong><span class="column-pick__sub">${esc(p.detail)}</span>
+    </a></li>`;
+  }).join('');
+  return `<section id="reading-list" class="column-team" aria-labelledby="column-team-title">
+    <div><h2 id="column-team-title">${heading}</h2>${time}</div>
+    <ul class="column-team__list">${links}</ul>
+    <a class="column-all" href="/columns">칼럼 전체 보기 <span aria-hidden="true">→</span></a>
+  </section>`;
 }
 function imagePath(m) { return '/images/columns/tools/' + m.file + '.png'; }
 function sourceLink([name, url]) { return `<a href="${esc(url)}" rel="noopener noreferrer">${esc(name)}</a>`; }
@@ -125,4 +153,4 @@ function featured(items) {
   });
   return links.length ? `<nav class="column-tools" aria-label="진원 실무 자료"><strong>진원 실무 자료</strong>${links.join('')}</nav>` : '';
 }
-module.exports = { materials, material, present, version, review, people, worksheet, featured, sourceLink, imagePath, teamSlugs };
+module.exports = { materials, material, present, version, review, guideCover, readingList, people, worksheet, featured, sourceLink, imagePath, teamSlugs };

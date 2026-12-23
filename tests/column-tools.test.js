@@ -32,6 +32,48 @@ function render(input, down = false) {
   };
 }
 const graph = html=>JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1])['@graph'];
+test('Naver reads one image list matching the live related links and the three actual roles', async()=>{
+  const slug='traffic-crosswalk-criminal-settlement';
+  const entry={...sample[0],category:'traffic',slug,title:'횡단보도 사고 형사합의금'};
+  const second={...entry,slug:'traffic-gross-negligence-criminal-settlement',title:'A & B <비교>'};
+  const third={...entry,slug:'traffic-driver-settlement-out-of-pocket',title:'교통사고 합의금과 운전자보험'};
+  const read=render([entry,third,second]);
+  const html=await read('/columns/'+slug);
+  const blocks=[...html.matchAll(/<script type="application\/ld\+json" id="column-reading-list">(.*?)<\/script>/gs)];
+  assert.equal(blocks.length,1);
+  const list=JSON.parse(blocks[0][1]);
+  assert.equal(list['@type'],'ItemList');
+  const links=list.itemListElement;
+  assert.equal(list.numberOfItems,5);
+  assert.deepEqual(links.map(x=>x.item['@type']),['Article','Person','Person','Person','Article']);
+  assert.deepEqual(links.map(x=>x.item.name),[second.title,'권진원 대표변호사','정주영 손해사정사','이영찬 손해사정사',third.title]);
+  assert.equal(new Set(links.map(x=>x.item.image)).size,5);
+  const cards=html.split('id="reading-list"')[1].split('</section>')[0];
+  assert.ok(!cards.includes('최초 발행본 검토') && !cards.includes('<비교>'));
+  for(const [i,x] of links.entries()) {
+    const page=new URL(x.item.url),img=new URL(x.item.image);
+    assert.equal(x.position,i+1);
+    assert.equal(img.origin,env.SITE_URL);
+    assert.equal(page.origin,env.SITE_URL);
+    assert.ok(cards.includes('href="'+page.pathname+'"'));
+    assert.ok(cards.includes('src="'+(img.pathname+img.search).replaceAll('&','&amp;')+'"'));
+  }
+  const png=await read('/columns/'+slug+'/card.png?layout=square');
+  const og=await read('/columns/'+slug+'/card.png');
+  assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[600,600]);
+  assert.deepEqual([og.readUInt32BE(16),og.readUInt32BE(20)],[1200,630]);
+  const listing=await read('/columns');
+  const rows=graph(listing).find(x=>x['@type']==='ItemList').itemListElement;
+  assert.equal(rows.length,3);
+  for(const row of rows)assert.ok(listing.includes('src="'+row.image.replace(env.SITE_URL,'').replaceAll('&','&amp;')+'"'));
+});
+test('the reading list excludes duplicate guides and never invents an absent reviewer',()=>{
+  const entry={...sample[0],title:'다음 글'};
+  const rows=tools.readingList(undefined,[entry,entry]);
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].type,'Article');
+  assert.ok(!tools.people(undefined,rows).includes('최초 발행본 검토'));
+});
 test('confirmed original reviews keep separate roles, KST day and working profile links', async()=>{
   const read=render(sample);
   for(const entry of sample){

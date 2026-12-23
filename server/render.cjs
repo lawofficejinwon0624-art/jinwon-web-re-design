@@ -5,7 +5,8 @@ const guides = require('./column-guides.cjs');
 const tools = require('./column-tools.cjs');
 const tones = { traffic: 'blue', industrial: 'orange', insurance: 'green', property: 'teal', general: 'grey' };
 function card(item, home = false) {
-  return `<a class="post ${home ? '' : 'post--text'} tone--${tones[item.category]} reveal" href="/columns/${esc(item.slug)}" data-cat="${esc(item.category)}"><div class="post__body"><span class="${home ? 'post__cat' : 'ttag'}">${esc(CATEGORIES[item.category])}</span><h3 class="post__title">${esc(item.title)}</h3><p class="post__sum">${esc(item.excerpt)}</p><p class="post__date"><time datetime="${esc(item.publishedAt)}">${esc(date(item.publishedAt))}</time></p></div>${home ? `<div class="post__img"><img src="${esc(cover(item))}" alt="${esc(IMAGES[cover(item)])}" width="1600" height="900" loading="lazy" decoding="async"></div>` : ''}</a>`;
+  const preview = home ? '' : `<img class="post__cover" src="${esc(tools.guideCover(item))}" alt="${esc(item.title)} 칼럼 표지" width="600" height="600" loading="lazy" decoding="async">`;
+  return `<a class="post ${home ? '' : 'post--text'} tone--${tones[item.category]} reveal" href="/columns/${esc(item.slug)}" data-cat="${esc(item.category)}">${preview}<div class="post__body"><span class="${home ? 'post__cat' : 'ttag'}">${esc(CATEGORIES[item.category])}</span><h3 class="post__title">${esc(item.title)}</h3><p class="post__sum">${esc(item.excerpt)}</p><p class="post__date"><time datetime="${esc(item.publishedAt)}">${esc(date(item.publishedAt))}</time></p></div>${home ? `<div class="post__img"><img src="${esc(cover(item))}" alt="${esc(IMAGES[cover(item)])}" width="1600" height="900" loading="lazy" decoding="async"></div>` : ''}</a>`;
 }
 function pageFrom(template, content, meta, options) {
   return replaceHead(template.replace(/<!-- PAGE_CONTENT:START -->[\s\S]*?<!-- PAGE_CONTENT:END -->/, () => `<!-- PAGE_CONTENT:START -->${content}<!-- PAGE_CONTENT:END -->`), meta, options);
@@ -40,7 +41,7 @@ function listing(template, result, category, options, topics = []) {
     <div class="journal__grid" id="colGrid" data-server-list>${result.items.map(item => card(item)).join('')}</div>
     ${result.total === 0 ? '<p class="lead">이 분야의 공개 칼럼을 준비하고 있습니다.</p>' : `
     <nav class="column-pagination" aria-label="칼럼 페이지">${current > 1 ? `<a class="btn btn--soft" rel="prev" href="${esc(url(current - 1))}">이전</a>` : ''}<span aria-current="page">${current} / ${pages} 페이지</span>${current < pages ? `<a class="btn btn--soft" rel="next" href="${esc(url(current + 1))}">다음</a>` : ''}</nav>`}</div></section>`;
-  return pageFrom(template, content, { title, description, path: url(current), noindex: Boolean(category) || result.total === 0, items: result.items,
+  return pageFrom(template, content, { title, description, path: url(current), noindex: Boolean(category) || result.total === 0, items: result.items.map(row=>({ ...row, image:tools.guideCover(row) })),
     breadcrumbs: [{ name: '홈', path: '/' }, { name, path: url(current) }] }, options);
 }
 // Cross-link only the matching traffic guides, outside the reviewed column text.
@@ -61,13 +62,14 @@ async function article(template, item, related, options) {
   // Place the interactive panel in the article body without renumbering
   // existing anchors or trusting arbitrary HTML returned from the CMS.
   const extra = tools.worksheet(material);
+  const reading = tools.readingList(options.review, related);
   const headings = material ? [{ id: 'worksheet', title: material.short }, ...rendered.headings] : rendered.headings;
   const sources = material ? [...new Set([material.law[1], material.judgment[1], ...rendered.sources])] : rendered.sources;
   const photos = material ? [tools.imagePath(material), ...rendered.images] : rendered.images;
-  const content = `<article class="art" data-nav="light"><div class="container"><nav class="crumbs" aria-label="현재 위치"><a href="/">홈</a><i aria-hidden="true">/</i><a href="/columns">진원 칼럼</a><i aria-hidden="true">/</i><a href="/columns?category=${esc(item.category)}">${esc(CATEGORIES[item.category])}</a></nav><header class="art__head"><p class="art__cat tone--${tones[item.category]}"><span class="ttag">${esc(CATEGORIES[item.category])}</span><span class="art__brand">JINWON JOURNAL</span></p><h1 class="art__title">${esc(item.title)}</h1><p class="art__deck">${esc(item.excerpt)}</p><p class="art__meta"><span>${item.author === NAME ? '<a href="/#members">' + NAME + '</a>' : esc(item.author)}</span><time datetime="${esc(item.publishedAt)}">발행 ${esc(date(item.publishedAt))}</time>${modifiedAt !== item.publishedAt ? `<time datetime="${esc(modifiedAt)}">수정 ${esc(date(modifiedAt))}</time>` : ''}</p>${guides.opening(item, rendered.headings)}</header><div class="art__grid"><aside class="toc" aria-label="이 글에서 살펴볼 내용"><p class="toc__title">이 글에서 살펴볼 내용</p><ol class="toc__list">${headings.map((heading, i) => `<li><a href="#${heading.id}" data-toc="${heading.id}"><b>${String(i + 1).padStart(2, '0')}</b><span>${heading.title}</span></a></li>`).join('')}</ol></aside><div class="prose">${extra}${rendered.html}</div></div>${options.review ? tools.people(options.review) : ''}${relatedCase(item.slug)}<div class="artcta reveal"><div><h2 class="artcta__title">당신의 상황에는,<br>당신만의 답이 필요합니다.</h2><p>이 글은 일반적인 법률 정보이며 개별 사건의 결과를 보장하지 않습니다. 구체적인 사실관계와 적용 법령에 따라 판단이 달라질 수 있습니다.</p></div><a class="btn btn--primary" href="#consult">내 사건 상담하기</a></div>${related.length ? `<section class="related" aria-label="함께 읽으면 좋은 이야기"><div class="related__head"><h2 class="h-lg reveal">함께 읽으면 좋은 이야기</h2><a class="textlink reveal" href="/columns">칼럼 목록으로</a></div><div class="journal__grid journal__grid--2">${related.map(row => card(row)).join('')}</div></section>` : ''}</div></article>`;
+  const content = `<article class="art" data-nav="light"><div class="container"><nav class="crumbs" aria-label="현재 위치"><a href="/">홈</a><i aria-hidden="true">/</i><a href="/columns">진원 칼럼</a><i aria-hidden="true">/</i><a href="/columns?category=${esc(item.category)}">${esc(CATEGORIES[item.category])}</a></nav><header class="art__head"><p class="art__cat tone--${tones[item.category]}"><span class="ttag">${esc(CATEGORIES[item.category])}</span><span class="art__brand">JINWON JOURNAL</span></p><h1 class="art__title">${esc(item.title)}</h1><p class="art__deck">${esc(item.excerpt)}</p><p class="art__meta"><span>${item.author === NAME ? '<a href="/#members">' + NAME + '</a>' : esc(item.author)}</span><time datetime="${esc(item.publishedAt)}">발행 ${esc(date(item.publishedAt))}</time>${modifiedAt !== item.publishedAt ? `<time datetime="${esc(modifiedAt)}">수정 ${esc(date(modifiedAt))}</time>` : ''}</p>${guides.opening(item, rendered.headings)}</header><div class="art__grid"><aside class="toc" aria-label="이 글에서 살펴볼 내용"><p class="toc__title">이 글에서 살펴볼 내용</p><ol class="toc__list">${headings.map((heading, i) => `<li><a href="#${heading.id}" data-toc="${heading.id}"><b>${String(i + 1).padStart(2, '0')}</b><span>${heading.title}</span></a></li>`).join('')}</ol></aside><div class="prose">${extra}${rendered.html}</div></div>${tools.people(options.review, reading)}${relatedCase(item.slug)}<div class="artcta reveal"><div><h2 class="artcta__title">당신의 상황에는,<br>당신만의 답이 필요합니다.</h2><p>이 글은 일반적인 법률 정보이며 개별 사건의 결과를 보장하지 않습니다. 구체적인 사실관계와 적용 법령에 따라 판단이 달라질 수 있습니다.</p></div><a class="btn btn--primary" href="#consult">내 사건 상담하기</a></div></div></article>`;
   const title = (item.seoTitle || item.title) + ' | ' + NAME;
   return pageFrom(template, content, { title, description: item.seoDescription || item.excerpt || item.title, path: route,
-    article: { ...item, modifiedAt }, sources, photos, review: options.review,
+    article: { ...item, modifiedAt }, sources, photos, reading, review: options.review,
     image: route + '/card.png?v=' + encodeURIComponent(tools.version(item)),
     breadcrumbs: [{ name: '홈', path: '/' }, { name: '진원 칼럼', path: '/columns' }, { name: item.title, path: route }] }, options);
 }
@@ -78,7 +80,15 @@ function relatedColumns(article, items) {
   const i = same.findIndex(row => row.slug === article.slug);
   const others = same.filter(row => row.slug !== article.slug);
   const adjacent = i < 0 ? others.at(-1) : same[i + 1] || same[i - 1];
-  const ordered = [...new Set([adjacent, ...others].filter(Boolean))];
+  // Prioritize the next practical question using only live, same-category cards.
+  const choices = {
+    'traffic-crosswalk-criminal-settlement': ['traffic-gross-negligence-criminal-settlement','traffic-driver-settlement-out-of-pocket'],
+    'traffic-signal-violation-accident': ['traffic-crosswalk-criminal-settlement'],
+    'traffic-gross-negligence-criminal-settlement': ['traffic-crosswalk-criminal-settlement'],
+    'traffic-gross-negligence-police-investigation': ['traffic-crosswalk-criminal-settlement'],
+  };
+  const selected = Object.hasOwn(choices, article.slug) ? choices[article.slug].map(slug=>others.find(x=>x.slug===slug)) : [];
+  const ordered = [...new Set([...selected, adjacent, ...others].filter(Boolean))];
   const inline = new Set([...article.body.matchAll(/\]\(\/columns\/([a-z0-9-]+)[)#?]/g)].map(m => m[1]));
   return ordered.filter(row => !inline.has(row.slug)).slice(0, 2);
 }

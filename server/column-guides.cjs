@@ -39,7 +39,7 @@ function opening(article, headings, feed = false) {
 // Never issue one detail request per link. The ordinary page must stay usable
 // if a secondary listing is slow, unavailable or changes during pagination.
 async function topicRows(content, first) {
-  const pages = Math.min(3, Math.ceil(first.total / first.pageSize));
+  const pages = Math.min(4, Math.ceil(first.total / first.pageSize));
   const rest = await Promise.allSettled(Array.from({ length: Math.max(0, pages - 1) },
     (_, i) => content.list(i + 2, '', 1400)));
   const rows = new Map(first.items.map(row => [row.slug, row]));
@@ -47,7 +47,7 @@ async function topicRows(content, first) {
     if (result.status !== 'fulfilled') continue;
     for (const row of result.value.items) if (!rows.has(row.slug)) rows.set(row.slug, row);
   }
-  return [...rows.values()].slice(0, 36);
+  return [...rows.values()].slice(0, 48);
 }
 
 function topicIndex(items) {

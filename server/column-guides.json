@@ -147,6 +147,10 @@
     "answer": "손해액 산정표에서 장해율과 그 비율을 적용한 기간을 각각 확인하세요. 장해가 한시적이라고 적혀 있다면 어느 날짜부터 언제까지 계산했는지 표시한 뒤 의학적 소견과 대조해 보세요.",
     "section": "보상금 계산에서는 어떤 항목을 봐야 하나요?"
   },
+  "traffic-crosswalk-criminal-settlement": {
+    "edition": "2026-12-23T07:07:33.145Z",
+    "section": "횡단보도 사고 합의 점검표"
+  },
   "traffic-driver-insurance-benefits": {
     "edition": "2026-11-25T08:11:30.274Z",
     "question": "운전자보험 보상금은 어떤 비용부터 나눠 볼까요?",
