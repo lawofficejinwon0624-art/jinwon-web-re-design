@@ -15,8 +15,17 @@
       "regions": [
         "icn1"
       ]
+    },
+    "api/consult-retry.js": {
+      "maxDuration": 60
     }
   },
+  "crons": [
+    {
+      "path": "/api/consult-retry",
+      "schedule": "* * * * *"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

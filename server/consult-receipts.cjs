@@ -3,7 +3,7 @@ const { derive, encrypt, decrypt } = require('./consult-crypto.cjs');
 const { createHash, randomBytes, randomUUID } = require('node:crypto');
 const { redisCommand } = require('./consult-limit.cjs');
 
-const WEEK = 7 * 86400000;
+const LIFETIME = 3 * 86400000;
 const MAX_RECEIPTS = 70;
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function newCode() {
@@ -27,8 +27,9 @@ function accessCookie(req, res, secret, now) {
   const valid = Array.isArray(saved) ? saved.filter(x => x[1] > now && normalize(x[0])).slice(0,MAX_RECEIPTS) : [];
   function write(entries) {
     const value = entries.length ? encrypt(key, entries) : '';
+    const remaining=Math.min(LIFETIME,Math.max(0,...entries.map(x=>x[1]-now)));
     res.setHeader('Set-Cookie', name + '=' + value + '; Path=/api/consult; HttpOnly; SameSite=Strict' +
-      (local ? '' : '; Secure') + '; Max-Age=' + (entries.length ? WEEK/1000 : 0));
+      (local ? '' : '; Secure') + '; Max-Age=' + (Math.ceil(remaining/1000)));
   }
   return {
     codes: valid.map(x => x[0]),
@@ -102,6 +103,7 @@ function createReceipts({env, now, storage=receiptStore(env), queue, background=
       for (const [i, value] of rows) {
         const code=codes[i], key=recordKey(code);
         const row=decrypt(key,value);
+        if (row) row.until=Math.min(row.until,row.time+LIFETIME);
         if (row && row.until>now()) results.push({row,code,key,value});
       }
       return results;
@@ -131,7 +133,7 @@ function createReceipts({env, now, storage=receiptStore(env), queue, background=
       history, attempt,
       async issue({id,phone,content,time,messageId},grant=true) {
         const code = newCode();
-        const row={id,phone,content,time,messageId,until:time+WEEK,revision:0};
+        const row={id,phone,content,time,messageId,until:time+LIFETIME,revision:0};
         const encoded=encrypt(recordKey(code),row);
         if(queue) {
           if(await queue.commit(storageKey(code),encoded,null,row)!=='ok') throw Error('receipt save');

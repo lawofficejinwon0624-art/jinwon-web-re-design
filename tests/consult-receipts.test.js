@@ -54,7 +54,7 @@ test('one code per delivery, encrypted storage, repeat and same-IP isolation',as
   assert.equal(b.item,undefined);
   assert.equal(b.cookie,undefined);
   assert.match(a.item.code,/^[A-HJ-NP-Z2-9]{4}(-[A-HJ-NP-Z2-9]{4}){4}$/);
-  assert.match(a.headers['Set-Cookie'],/HttpOnly; SameSite=Strict; Secure; Max-Age=604800/);
+  assert.match(a.headers['Set-Cookie'],/HttpOnly; SameSite=Strict; Secure; Max-Age=259200/);
   for (const secret of [submit.phone,submit.content,a.item.code.replaceAll('-','')]) {
     assert(!JSON.stringify([...rows]).includes(secret));
     assert(!a.cookie.includes(secret));
@@ -69,7 +69,7 @@ test('one code per delivery, encrypted storage, repeat and same-IP isolation',as
   assert.equal(sends.length,1);
 });
 
-test('code retrieval, forgetting one browser and exact seven-day expiry',async()=>{
+test('code retrieval, forgetting one browser and exact three-day expiry',async()=>{
   const {request,advance}=setup();
   const a=await request(submit);
   assert.equal((await request(lookup('invalid'))).status,404);
@@ -80,7 +80,7 @@ test('code retrieval, forgetting one browser and exact seven-day expiry',async()
   const cleared=await request({action:'forget'},b.cookie);
   assert.match(cleared.headers['Set-Cookie'],/Max-Age=0/);
   assert.deepEqual((await request(history,cleared.cookie)).items,[]);
-  advance(7*86400000-1);
+  advance(3*86400000-1);
   const edit=await request(correct(a.item),a.cookie);
   assert.equal(edit.item.until,a.item.until);
   advance(1);

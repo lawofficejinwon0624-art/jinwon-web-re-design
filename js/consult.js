@@ -45,7 +45,7 @@
       please_wait: '잠시 후 다시 시도하거나 1551-4308로 연락해 주세요.',
       delivery_unconfirmed: '담당자에게 전달됐는지 확인할 수 없습니다. 1551-4308로 연락해 주세요.',
       temporarily_unavailable: '일시적으로 이용할 수 없습니다. 잠시 후 다시 시도하거나 1551-4308로 연락해 주세요.',
-      missing: '코드를 확인해 주세요. 접수 후 7일이 지난 문의는 조회할 수 없습니다.',
+      missing: '코드를 확인해 주세요. 접수 후 3일이 지난 문의는 조회할 수 없습니다.',
       wrong: '새 번호가 기존 번호와 같습니다. 바꿀 번호를 입력해 주세요.',
       failed: '처리 결과를 확인하지 못했습니다. 1551-4308로 전화해 주세요.',
       network_limit: '현재 네트워크에서 오늘 접수할 수 있는 건수를 채웠습니다. 전화나 카카오톡으로 문의해 주세요.',
@@ -91,7 +91,7 @@
     }
     contact.textContent=format(item.phone);
     fix.hidden=!item.id;
-    saved.textContent=item.id?'접수 후 7일간 조회할 수 있어요. 코드를 따로 보관해 주세요.':'새 조회코드를 발급하지 못했습니다. 내 문의 내역을 확인하거나 1551-4308로 연락해 주세요.';
+    saved.textContent=item.id?'접수 후 3일간 조회할 수 있어요. 코드를 따로 보관해 주세요.':'새 조회코드를 발급하지 못했습니다. 내 문의 내역을 확인하거나 1551-4308로 연락해 주세요.';
     done.querySelector('.callback__code').hidden=!item.code;
 
     code.textContent=item.code||'';
@@ -110,7 +110,7 @@
   function drawList(active){
     list.replaceChildren();
     clear.hidden=!items.length;
-    field('.callback__note').textContent=items.length?'감사합니다! 접수 후 7일 동안 조회하고 번호를 고칠 수 있어요.':'이 브라우저에 저장된 문의가 없습니다.';
+    field('.callback__note').textContent=items.length?'감사합니다! 접수 후 3일 동안 조회하고 번호를 고칠 수 있어요.':'이 브라우저에 저장된 문의가 없습니다.';
     items.forEach((item,index)=>{
       const li=node('li'), detail=node('details'), summary=node('summary');
       detail.open=active?item.id===active:index===0;

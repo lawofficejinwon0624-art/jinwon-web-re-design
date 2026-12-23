@@ -1,6 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
+const {createRetry}=require('../api/consult-retry.js');
 const {createHandler}=require('../api/consult.js');
 const {notification,sender}=require('../server/consult-telegram.cjs');
 const {outbox}=require('../server/consult-outbox.cjs');
@@ -133,4 +134,41 @@ test('automatic delivery respects the due time and stops when another worker has
   await queue.resume('private-test',async ms=>{time+=ms;});
   assert.equal(calls,1);
   assert.equal(time,15100);
+});
+
+test('only authenticated GET can process pending jobs, with no public data',async()=>{
+  let runs=0;
+  const queue={flush:async()=>{runs++;}};
+  async function call(method,authorization,settings=env) {
+    const res={setHeader(){},end(value){assert.equal(value,undefined);}};
+    await createRetry({queue,env:settings})({method,headers:{authorization}},res);
+    return res.statusCode;
+  }
+  const auth='Bearer '+env.CRON_SECRET;
+  assert.equal(await call('POST',auth),401);
+  assert.equal(await call('GET','Bearer ',{}),401);
+  assert.equal(await call('GET',undefined),401);
+  assert.equal(await call('GET',auth.slice(0,-1)+'X'),401);
+  assert.equal(runs,0);
+  assert.equal(await call('GET',auth),204);
+  assert.equal(runs,1);
+});
+
+test('old receipt expiration is shortened without reading its contents',async()=>{
+  const {shortenLegacy}=require('../server/consult-retention.cjs');
+  const commands=[];
+  await shortenLegacy({},async cmd=>{
+    commands.push(cmd);
+    if(cmd[0]==='SCAN')return ['0',[cmd[3].slice(0,-1)+'example']];
+    if(cmd[0]==='EVAL')return 1;
+    if(cmd[0]==='SET')return 'OK';
+    return null;
+  },Date.UTC(2026,11,23));
+  const updates=commands.filter(cmd=>cmd[0]==='EVAL');
+  assert.equal(updates.length,3);
+  for(const cmd of updates) {
+    assert.deepEqual(cmd.slice(-3),['259200000','604800000','345600000']);
+    assert(!cmd[1].includes("'GET'"));
+    assert(cmd[1].includes('PTTL') && cmd[1].includes('PEXPIRE'));
+  }
 });

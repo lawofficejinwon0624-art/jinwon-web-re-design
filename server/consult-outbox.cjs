@@ -79,7 +79,9 @@ function outbox(env, {run=redisCommand(env),now=Date.now,send=sender(env),prefix
     if (!claim?.length) return 'skipped';
     const [value,reply]=claim;
     const key=jobKey(id), job=decrypt(key,value);
-    if (!job || job.id!==id || job.until<=now()) throw Error('notification data unavailable');
+    if (!job || job.id!==id) throw Error('notification data unavailable');
+    job.until=Math.min(job.until,job.time+3*86400000);
+    if (job.until<=now()) return 'skipped';
     const original=Number(reply)||job.messageId;
     const result=await send(notification(job,original,job.attempt>0),original);
     const sent=result.messageId;
@@ -87,7 +89,7 @@ function outbox(env, {run=redisCommand(env),now=Date.now,send=sender(env),prefix
     const backoff=waits[Math.min(job.attempt,waits.length-1)];
     const delay=Math.max(backoff,result.retryAfter||0,result.error==='destination'||[400,401,403].includes(result.status)?3600000:0);
     const next=sent?'':encrypt(key,{...job,attempt:job.attempt+1});
-    const args=[id,nonce,value,sent||'',job.until,next,now()+delay];
+    const args=[id,nonce,value,sent||'',job.until,next,Math.min(job.until,now()+delay)];
     if(await twice(()=>execute(FINISH,k,args))!=='ok') throw Error('notification lease expired');
     if(!sent) {
       if(prefix===PREFIX) console.warn('consult_notification_deferred',result.error,result.status||0,job.attempt+1);

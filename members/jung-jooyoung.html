@@ -268,11 +268,11 @@
             <dl><dt>수집 항목</dt><dd>연락처, 상담 내용, 접수 시간</dd><dt>이용 목적</dt><dd>상담 신청 확인, 문의 조회와 번호 정정, 회신 및 상담 일정 안내</dd><dt>보관 기간</dt><dd>상담 목적 달성 시 삭제하며, 미수임 신청은 접수 후 최대 30일 보관합니다. 수임하는 경우 별도로 안내합니다.</dd></dl>
             <p>동의를 거부할 수 있으며, 거부하면 온라인 접수가 제한됩니다. <a href="tel:15514308">1551-4308</a>로 전화상담을 이용하실 수 있습니다.</p>
             <p>만 14세 미만인 경우 법정대리인이 전화로 문의해 주세요.</p>
-            <p>문의 조회와 연락처 정정을 위해 조회용 사본을 암호화해 Upstash에 보관하고 접수 7일 후 자동 삭제합니다. 이 브라우저에는 조회 권한이 쿠키로 저장됩니다. 조회코드가 있으면 다른 기기에서도 문의를 보고 번호를 수정할 수 있습니다. 공용 기기에서는 확인 후 기록을 지워 주세요.</p>
+            <p>문의 조회·번호 정정용 사본과 전송 대기 자료는 암호화해 Upstash에 최대 3일간 보관합니다. 대기 자료는 전송 성공 시 바로 삭제합니다. 이 브라우저에는 조회 권한이 쿠키로 저장됩니다. 조회코드가 있으면 다른 기기에서도 문의를 보고 번호를 수정할 수 있습니다. 공용 기기에서는 확인 후 기록을 지워 주세요.</p>
             <p>중복 접수와 과도한 요청을 막기 위해 휴대폰 번호와 접속 주소를 각각 식별값으로 변환해 사용합니다.</p>
           </details>
           <label class="callback__agree"><input type="checkbox" id="agree"><span>[필수] 개인정보 수집·이용 안내를 확인하고 동의합니다.</span></label>
-          <p class="callback__hint">이 브라우저에서 7일간 문의를 다시 볼 수 있어요. 공용 기기에서는 확인 후 기록을 지워 주세요.</p>
+          <p class="callback__hint">이 브라우저에서 3일간 문의를 다시 볼 수 있어요. 공용 기기에서는 확인 후 기록을 지워 주세요.</p>
           <button class="callback__btn" type="submit">상담 신청</button>
           <p class="callback__area" id="consultArea" hidden></p>
           <p class="callback__msg" id="consultMsg" role="status" aria-live="polite"></p>
@@ -296,7 +296,7 @@
           </div>
           <div role="region" class="callback__history" id="consultHistory" aria-label="내 문의 내역" hidden>
             <div class="callback__head"><h3>내 문의 내역</h3><button type="button" class="callback__clear" hidden>이 기기에서 지우기</button></div>
-            <p class="callback__note">접수 후 7일 동안 다시 확인할 수 있습니다.</p>
+            <p class="callback__note">접수 후 3일 동안 다시 확인할 수 있습니다.</p>
             <ol></ol>
             <details class="callback__recover">
               <summary>조회코드로 문의 찾기</summary>

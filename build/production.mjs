@@ -19,6 +19,7 @@ if (process.env.VERCEL_ENV === 'production') {
   if (!process.env.CONSULT_TELEGRAM_BOT_TOKEN?.trim() || !process.env.CONSULT_TELEGRAM_CHAT_ID?.trim()) {
     throw Error('Missing consultation notification configuration.');
   }
+  if (!process.env.CRON_SECRET || process.env.CRON_SECRET.length<16) throw Error('Missing scheduled delivery authorization.');
   await counters.checkStore(process.env);
   await delivery.checkOutbox(process.env);
   console.log('알림 저장·재시도·중복 방지 확인 완료');
@@ -125,7 +126,9 @@ const config = {
   $schema: 'https://openapi.vercel.sh/vercel.json', framework: null,
   buildCommand: 'npm run build', outputDirectory: 'public', trailingSlash: false,
   installCommand: 'npm ci --ignore-scripts',
-  functions: { 'api/site.js': { maxDuration: 60, includeFiles: '{server/generated/**,assets/**,images/columns/**}' }, 'api/consult.js': { maxDuration: 300, regions: ['icn1'] } },
+  functions: { 'api/site.js': { maxDuration: 60, includeFiles: '{server/generated/**,assets/**,images/columns/**}' }, 'api/consult.js': { maxDuration: 300, regions: ['icn1'] },
+    'api/consult-retry.js': { maxDuration: 60 } },
+  crons: [{ path: '/api/consult-retry', schedule: '* * * * *' }],
   headers: [
     { source: '/(.*)', headers: Object.entries(security.HEADERS).map(([key, value]) => ({ key, value })) },
     { source: '/images/cases/judgments/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },
