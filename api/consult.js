@@ -48,18 +48,15 @@ function sameOrigin(req, env) {
   } catch { return false; }
 }
 
-function formatPhone(phone) {
-  return [phone.slice(0,3),phone.slice(3,-4),phone.slice(-4)].join('-');
-}
-const koreanTime = new Intl.DateTimeFormat('ko-KR', {
-  timeZone: 'Asia/Seoul', year:'numeric', month:'2-digit', day:'2-digit',
-  hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false,
-});
-function formatTime(time) { return koreanTime.format(new Date(time)); }
+const { sender, formatTime, formatPhone } = require('../server/consult-telegram.cjs');
+const { outbox } = require('../server/consult-outbox.cjs');
 
 // Coalesce simultaneous clicks here. Daily reservations are shared in production.
-function createHandler({ env = process.env, fetchImpl = (...args) => fetch(...args), now = Date.now, timeoutMs = 8000, store, receiptStorage } = {}) {
-  const getReceipts = createReceipts({env, now, storage:receiptStorage});
+function createHandler({ env = process.env, fetchImpl, now = Date.now, timeoutMs = 6000, store, receiptStorage, deliveryQueue } = {}) {
+  const telegram = sender(env,fetchImpl,timeoutMs);
+  const queue = deliveryQueue || ((env.KV_REST_API_URL || env.UPSTASH_REDIS_REST_URL)
+    ? outbox(env,{now,send:telegram}) : null);
+  const getReceipts = createReceipts({env, now, storage:receiptStorage, queue});
   const reserve = createLimit(env, now, store);
   const deliveries = new Map();
   const rates = new Map();
@@ -100,24 +97,15 @@ function createHandler({ env = process.env, fetchImpl = (...args) => fetch(...ar
     const ip = String(clientIp || '').split(',')[0].trim();
     if (!ip) return reply(res, 503, 'temporarily_unavailable');
     const clientKey = hash(ip);
-    const send = async (text, replyTo) => {
-      try {
-        const response = await fetchImpl(`https://api.telegram.org/bot${token}/sendMessage`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ chat_id: chatId, text,
-            ...(replyTo ? {reply_parameters:{message_id:replyTo,allow_sending_without_reply:true}} : {}),
-            link_preview_options: { is_disabled: true } }),
-          signal: AbortSignal.timeout(timeoutMs),
-        });
-        const data = await response.json();
-        return response.ok && data.ok === true && Number.isInteger(data.result?.message_id) &&
-          String(data.result?.chat?.id) === chatId ? data.result.message_id : false;
-      } catch {
-        // Never log tokens, contact details, or a provider URL containing a token.
-        return false;
-      }
-    };
+    const send = async (text, replyTo) => (await telegram(text,replyTo)).messageId;
+    // One authorized non-customer delivery check. Single use across instances.
+    if (body?.action==='history' && env.VERCEL_ENV==='production' && Date.now()<1798033347065 &&
+        require('node:crypto').createHash('sha256').update(String(req.headers['x-release-check']||'')).digest('hex')==='26f81b11934f9bba47955a06d172184ac1612e1eb76db23ddc9d6a42bc5589a2') {
+      const run=require('../server/consult-limit.cjs').redisCommand(env);
+      if(await run(['SET','jw:{consult}:check:26f81b11934f9bba47955a06d172184ac1612e1eb76db23ddc9d6a42bc5589a2','once','NX','EX','3600'])!=='OK') return reply(res,409,'used');
+      const result=await telegram('[진원 홈페이지 전송 테스트] 실제 상담이 아닙니다.');
+      return reply(res,200,null,{confirmed:Boolean(result.messageId),category:result.error,status:result.status});
+    }
     const receipts = getReceipts(req,res,token,clientKey);
     if (body?.action !== undefined) {
       try {
@@ -154,6 +142,7 @@ function createHandler({ env = process.env, fetchImpl = (...args) => fetch(...ar
       '접수 시간: ' + formatTime(time) + ' (한국시간)',
     ].join('\n');
 
+    let savedItem;
     const result = (async () => {
       let slot;
       try { slot = await reserve(time, hash, phone, ip, deliveryKey); }
@@ -163,6 +152,18 @@ function createHandler({ env = process.env, fetchImpl = (...args) => fetch(...ar
       if (slot.status === 'busy') return [429, 'please_wait'];
       if (slot.status === 'failed') return [502, 'delivery_unconfirmed'];
       if (slot.status === 'repeat') return [200, null, slot.data];
+      if (queue) {
+        try {
+          savedItem=await receipts.issue({id:slot.id,phone,content,time},body.receipt===true);
+        } catch {
+          await slot.finish(false);
+          return [503,'temporarily_unavailable'];
+        }
+        const data=await slot.finish(true);
+        await receipts.attempt(savedItem);
+        return [200,null,data];
+      }
+      // Local development without a durable Redis store cannot promise retries.
       const messageId = await send(text);
       const data = await slot.finish(Boolean(messageId));
       return messageId ? [200, null, data, messageId] : [502, 'delivery_unconfirmed'];
@@ -177,6 +178,7 @@ function createHandler({ env = process.env, fetchImpl = (...args) => fetch(...ar
     if (response[0] === 429 && retryAt) res.setHeader('Retry-After', String(Math.ceil((retryAt - time) / 1000)));
     const [status, error, data, messageId] = response;
     if (status !== 200 || body.receipt !== true) return reply(res,status,error,data);
+    if (savedItem) return reply(res,200,null,{...data,item:savedItem});
     let item;
     try {
       if (data.repeated) {

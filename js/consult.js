@@ -84,6 +84,11 @@
     form.classList.add('is-done');
     done.querySelector('strong').textContent=status==='changed'?'감사합니다! 번호를 변경했습니다':status==='repeat'?'이미 접수된 문의입니다':'감사합니다! 접수되었습니다';
     field('.callback__receipt').textContent=status==='changed'?'담당자에게 새 번호를 전달했습니다.':status==='repeat'?'같은 내용은 2분 안에 한 번만 접수됩니다.':'아래 번호로 연락드릴게요. 맞는지 확인해 주세요.';
+    if(item.pending) {
+      field('.callback__receipt').textContent=status==='changed'
+        ? '새 번호를 저장했습니다. 담당자에게 전달 중이니 다시 신청하지 않으셔도 됩니다.'
+        : '문의가 저장되었습니다. 담당자에게 전달 중이니 다시 신청하지 않으셔도 됩니다.';
+    }
     contact.textContent=format(item.phone);
     fix.hidden=!item.id;
     saved.textContent=item.id?'접수 후 7일간 조회할 수 있어요. 코드를 따로 보관해 주세요.':'새 조회코드를 발급하지 못했습니다. 내 문의 내역을 확인하거나 1551-4308로 연락해 주세요.';
@@ -111,7 +116,7 @@
       detail.open=active?item.id===active:index===0;
       const time=node('time','',when.format(item.time));
       time.dateTime=new Date(item.time).toISOString();
-      summary.append(time,document.createTextNode(item.changed?'번호 정정 완료':'접수 완료'));
+      summary.append(time,document.createTextNode(item.pending?'담당자에게 전달 중':item.changed?'번호 정정 완료':'접수 완료'));
       const row=node('div','callback__row'), edit=node('button','callback__change','번호 수정');
       edit.type='button';
       edit.addEventListener('click',()=>review(item.phone,item));

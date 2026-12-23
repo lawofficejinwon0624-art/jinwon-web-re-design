@@ -121,7 +121,7 @@ function createLimit(env, now, store) {
     if (status === 'network') return { status, until };
     if (status === 'full') return { status, data: { usage: { count: PHONE_MAX, until } } };
     if (status !== 'reserved' || existing !== id) return { status: status === 'failed' ? 'failed' : 'busy' };
-    return { status, async finish(ok) {
+    return { status, id, async finish(ok) {
       // Do not turn an already confirmed notification into a retry on a store timeout.
       try {
         const [, , n] = await run(keys, ok ? 'accept' : 'release', id, until);

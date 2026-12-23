@@ -11,7 +11,10 @@
       "includeFiles": "{server/generated/**,assets/**,images/columns/**}"
     },
     "api/consult.js": {
-      "maxDuration": 25
+      "maxDuration": 30,
+      "regions": [
+        "icn1"
+      ]
     }
   },
   "headers": [

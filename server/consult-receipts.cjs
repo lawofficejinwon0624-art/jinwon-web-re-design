@@ -1,5 +1,6 @@
 'use strict';
-const { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes, randomUUID } = require('node:crypto');
+const { derive, encrypt, decrypt } = require('./consult-crypto.cjs');
+const { createHash, randomBytes, randomUUID } = require('node:crypto');
 const { redisCommand } = require('./consult-limit.cjs');
 
 const WEEK = 7 * 86400000;
@@ -15,24 +16,6 @@ function normalize(value) {
 }
 const display = code => code.match(/.{4}/g).join('-');
 const storageKey = code => 'jw:{receipts}:v1:' + createHash('sha256').update(code).digest('hex');
-function derive(secret, scope, salt = '') {
-  return hkdfSync('sha256', secret, salt, 'jinwon/consult/v1/' + scope, 32);
-}
-function encrypt(key, value) {
-  const iv = randomBytes(12);
-  const cipher = createCipheriv('aes-256-gcm', key, iv);
-  const bytes = Buffer.concat([cipher.update(JSON.stringify(value), 'utf8'), cipher.final()]);
-  return Buffer.concat([iv, cipher.getAuthTag(), bytes]).toString('base64url');
-}
-function decrypt(key, encoded) {
-  try {
-    const b = Buffer.from(encoded,'base64url');
-    const cipher = createDecipheriv('aes-256-gcm', key, b.subarray(0,12));
-    cipher.setAuthTag(b.subarray(12,28));
-    return JSON.parse(Buffer.concat([cipher.update(b.subarray(28)), cipher.final()]).toString('utf8'));
-  } catch { return null; }
-}
-
 // Each code grants access to one inquiry. IP is only a rate-limit key.
 // Even callers who know the original number and message cannot retrieve a code.
 function accessCookie(req, res, secret, now) {
@@ -107,7 +90,7 @@ function publicItem(row, code) {
   return { id, phone, content, time, until, revision, changed: revision>0, code:display(code) };
 }
 
-function createReceipts({env, now, storage=receiptStore(env)}) {
+function createReceipts({env, now, storage=receiptStore(env), queue}) {
   return function receipts(req, res, secret, ip) {
     const browser = accessCookie(req, res, secret, now());
     const recordKey = code => derive(secret,'record',code);
@@ -123,17 +106,37 @@ function createReceipts({env, now, storage=receiptStore(env)}) {
       }
       return results;
     }
+    async function withStatus(items) {
+      if (queue) {
+        try {
+          await queue.pending(items);
+          const waiting=items.find(item=>item.pending);
+          if (waiting) await attempt(waiting);
+        }
+        catch { items.forEach(item=>{item.pending=true;}); }
+      }
+      return items;
+    }
+    async function attempt(item) {
+      // A notification failure never turns a durably accepted form into a resubmission.
+      try { item.pending=await queue.deliver(item.id)!=='sent'; }
+      catch { item.pending=true; console.warn('consult_notification_waiting'); }
+      return item;
+    }
     async function history() {
       const rows = await find(browser.codes,'history');
-      return rows && rows.map(({row,code})=>publicItem(row,code)).sort((a,b)=>b.time-a.time);
+      return rows && withStatus(rows.map(({row,code})=>publicItem(row,code)).sort((a,b)=>b.time-a.time));
     }
     return {
-      history,
-      async issue({id,phone,content,time,messageId}) {
+      history, attempt,
+      async issue({id,phone,content,time,messageId},grant=true) {
         const code = newCode();
         const row={id,phone,content,time,messageId,until:time+WEEK,revision:0};
-        await storage.save(storageKey(code),encrypt(recordKey(code),row),row.until);
-        browser.grant(code,row.until);
+        const encoded=encrypt(recordKey(code),row);
+        if(queue) {
+          if(await queue.commit(storageKey(code),encoded,null,row)!=='ok') throw Error('receipt save');
+        } else await storage.save(storageKey(code),encoded,row.until);
+        if(grant) browser.grant(code,row.until);
         return publicItem(row,code);
       },
       async action(body, phone, notify) {
@@ -152,13 +155,19 @@ function createReceipts({env, now, storage=receiptStore(env)}) {
         const {row,key,value}=record;
         if (body.action==='lookup') {
           browser.grant(code,row.until);
-          return [200,null,{item:publicItem(row,code)}];
+          return [200,null,{item:(await withStatus([publicItem(row,code)]))[0]}];
         }
         if (body.id!==row.id) return [404,'missing'];
         if (body.consent!==true || !/^(010\d{8}|01[16789]\d{7,8})$/.test(phone)) return [422,'invalid_request'];
         if (body.revision!==row.revision) return [409,'stale'];
         if (row.phone===phone) return [422,'wrong'];
         if (row.revision>=10) return [429,'wait'];
+        if(queue) {
+          const updated={...row,phone,revision:row.revision+1};
+          const job={...updated,previousPhone:row.phone,changedAt:now()};
+          if(await queue.commit(storageKey(code),encrypt(key,updated),value,job)!=='ok') return [409,'stale'];
+          return [200,null,{item:await attempt(publicItem(updated,code))}];
+        }
         const nonce=randomUUID(), redisKey=storageKey(code);
         const lock=await storage.lock(redisKey,value,nonce);
         if (lock!=='ok') return [409,lock==='stale'?'stale':'busy'];
