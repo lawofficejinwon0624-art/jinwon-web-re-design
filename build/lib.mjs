@@ -162,6 +162,7 @@ ${dock}
 
 ${file === 'ai.html' ? `<script src="${root}js/ai-client.js" defer></script>` : ''}
 <script src="${root}js/sub.js" defer></script>
+${includeConsult ? `<script src="${root}js/consult.js" defer></script>` : ''}
 <script src="${root}js/phone-tracker.js" defer></script>
 </body>
 </html>

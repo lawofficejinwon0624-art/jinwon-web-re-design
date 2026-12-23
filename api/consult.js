@@ -1,6 +1,7 @@
 'use strict';
 
 const { createHmac } = require('node:crypto');
+const { createLimit } = require('../server/consult-limit.cjs');
 const { secure } = require('../server/security.cjs');
 
 const MAX_BODY_BYTES = 8192;
@@ -8,12 +9,12 @@ const DUPLICATE_WINDOW_MS = 2 * 60 * 1000;
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 2000;
 
-function reply(res, status, error) {
+function reply(res, status, error, data) {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.statusCode = status;
-  res.end(JSON.stringify(error ? { ok: false, error } : { ok: true }));
+  res.end(JSON.stringify(error ? { ok: false, error, ...data } : { ok: true, ...data }));
 }
 
 async function readBody(req) {
@@ -46,9 +47,9 @@ function sameOrigin(req, env) {
   } catch { return false; }
 }
 
-// Each warm function instance shares these short-lived guards. They are not a
-// durable queue/database; an unconfirmed delivery must never be reported as saved.
-function createHandler({ env = process.env, fetchImpl = (...args) => fetch(...args), now = Date.now, timeoutMs = 8000 } = {}) {
+// Coalesce simultaneous clicks here. Daily reservations are shared in production.
+function createHandler({ env = process.env, fetchImpl = (...args) => fetch(...args), now = Date.now, timeoutMs = 8000, store } = {}) {
+  const reserve = createLimit(env, now, store);
   const deliveries = new Map();
   const rates = new Map();
 
@@ -84,22 +85,21 @@ function createHandler({ env = process.env, fetchImpl = (...args) => fetch(...ar
     for (const [key, entry] of rates) if (entry.expiresAt <= time) rates.delete(key);
     const hash = value => createHmac('sha256', token).update(value).digest('hex');
     const deliveryKey = hash(JSON.stringify([phone, content]));
-    const previous = deliveries.get(deliveryKey);
-    if (previous) {
-      const accepted = await previous.result;
-      return reply(res, accepted ? 200 : 502, accepted ? undefined : 'delivery_unconfirmed');
-    }
-
-    // Vercel supplies this header; local development uses the socket address.
-    const clientIp = env.VERCEL ? req.headers['x-vercel-forwarded-for'] || 'unknown' : req.socket?.remoteAddress || 'local';
-    const clientKey = hash(String(clientIp).split(',')[0].trim());
-    const rate = rates.get(clientKey) || { count: 0, expiresAt: time + RATE_WINDOW_MS };
-    if (rate.count >= 5 || deliveries.size >= MAX_CACHE_ENTRIES || rates.size >= MAX_CACHE_ENTRIES) {
+    const clientIp = env.VERCEL ? req.headers['x-vercel-forwarded-for'] : req.socket?.remoteAddress;
+    const ip = String(clientIp || '').split(',')[0].trim();
+    if (!ip) return reply(res, 503, 'temporarily_unavailable');
+    const clientKey = hash(ip);
+    const rate = rates.get(clientKey) || { pendingOrRejected: 0, phones: new Set(), expiresAt: time + RATE_WINDOW_MS };
+    const phoneKey = hash(phone);
+    if (rate.pendingOrRejected >= 30 || (!rate.phones.has(phoneKey) && rate.phones.size >= 5) || deliveries.size >= MAX_CACHE_ENTRIES || rates.size >= MAX_CACHE_ENTRIES) {
       res.setHeader('Retry-After', '600');
       return reply(res, 429, 'please_wait');
     }
-    rate.count += 1;
+    rate.pendingOrRejected++;
+    rate.phones.add(phoneKey);
     rates.set(clientKey, rate);
+    const previous = deliveries.get(deliveryKey);
+    if (previous) return reply(res, ...await previous.result);
 
     const formattedPhone = phone.length === 11
       ? `${phone.slice(0, 3)}-${phone.slice(3, 7)}-${phone.slice(7)}`
@@ -114,7 +114,7 @@ function createHandler({ env = process.env, fetchImpl = (...args) => fetch(...ar
       `접수 시간: ${receivedAt} (한국시간)`,
     ].join('\n');
 
-    const result = (async () => {
+    const send = async () => {
       try {
         const response = await fetchImpl(`https://api.telegram.org/bot${token}/sendMessage`, {
           method: 'POST',
@@ -129,11 +129,29 @@ function createHandler({ env = process.env, fetchImpl = (...args) => fetch(...ar
         // Never log tokens, contact details, or a provider URL containing a token.
         return false;
       }
+    };
+    const result = (async () => {
+      let slot;
+      try { slot = await reserve(time, hash, phone, ip, deliveryKey); }
+      catch { return [503, 'temporarily_unavailable']; }
+      if (slot.status === 'network') return [429, 'network_limit', { until: slot.until }];
+      if (slot.status === 'full') return [429, 'daily_limit', slot.data];
+      if (slot.status === 'busy') return [429, 'please_wait'];
+      if (slot.status === 'failed') return [502, 'delivery_unconfirmed'];
+      if (slot.status === 'repeat') return [200, null, slot.data];
+      const accepted = await send();
+      const data = await slot.finish(accepted);
+      return accepted ? [200, null, data] : [502, 'delivery_unconfirmed'];
     })();
     deliveries.set(deliveryKey, { result, expiresAt: time + DUPLICATE_WINDOW_MS });
-    const accepted = await result;
-    // Keep failures briefly too: a network timeout may follow a successful send.
-    return reply(res, accepted ? 200 : 502, accepted ? undefined : 'delivery_unconfirmed');
+    const response = await result;
+    // The short burst guard must not mask the daily limit on the next request.
+    if (response[0] === 200 && !response[2]?.repeated) rate.pendingOrRejected--;
+    // Redis retains the duplicate marker, including uncertain sends, for two minutes.
+    deliveries.delete(deliveryKey);
+    const retryAt = response[2]?.until ?? response[2]?.usage?.until;
+    if (response[0] === 429 && retryAt) res.setHeader('Retry-After', String(Math.ceil((retryAt - time) / 1000)));
+    return reply(res, ...response);
   };
 }
 

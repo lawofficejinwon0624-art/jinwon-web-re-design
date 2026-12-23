@@ -738,7 +738,7 @@
         <h2 class="reveal" style="--d:.06s">사건은 기다려주지 않습니다.<br>지금 물어보세요.</h2>
         <p class="consult__desc reveal" style="--d:.12s">교통사고의 현장 증거, 산재의 재해 경위, 보험사에 제출한 첫 서류 — 전부 시간이 지나면 되돌릴 수 없습니다. 전화 한 통, 카톡 한 줄이면 됩니다.</p>
 
-        <form class="callback reveal" style="--d:.18s" id="consultForm" novalidate>
+        <form class="callback reveal" style="--d:.18s" id="consultForm" method="post" action="/api/consult" novalidate>
           <div class="callback__field">
             <label class="sr-only" for="phone">연락받으실 휴대폰 번호</label>
             <input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="연락받으실 휴대폰 번호" maxlength="13">
@@ -753,12 +753,28 @@
             <dl><dt>수집 항목</dt><dd>연락처, 상담 내용, 접수 시간</dd><dt>이용 목적</dt><dd>상담 신청 확인, 회신 및 상담 일정 안내</dd><dt>보관 기간</dt><dd>상담 목적 달성 시 삭제하며, 미수임 신청은 접수 후 최대 30일 보관합니다. 수임하는 경우 별도로 안내합니다.</dd></dl>
             <p>동의를 거부할 수 있으며, 거부하면 온라인 접수가 제한됩니다. <a href="tel:15514308">1551-4308</a>로 전화상담을 이용하실 수 있습니다.</p>
             <p>만 14세 미만인 경우 법정대리인이 전화로 문의해 주세요.</p>
+            <p>이 탭에 문의 내용과 휴대폰 번호 끝 네 자리를 접수 후 30분 동안 보관합니다. 공용 기기에서는 확인 후 내역을 지워 주세요.</p>
+            <p>중복 접수와 과도한 요청을 막기 위해 휴대폰 번호와 접속 주소를 각각 식별값으로 변환해 사용합니다.</p>
           </details>
           <label class="callback__agree"><input type="checkbox" id="agree"><span>[필수] 개인정보 수집·이용 안내를 확인하고 동의합니다.</span></label>
           <button class="callback__btn" type="submit">상담 신청</button>
           <p class="callback__area" id="consultArea" hidden></p>
           <p class="callback__msg" id="consultMsg" role="status" aria-live="polite"></p>
-          <div class="callback__done" tabindex="-1"><span class="callback__check"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span><strong>접수되었습니다.</strong><span>확인한 뒤 연락드리겠습니다.</span></div>
+          <div class="callback__done" tabindex="-1">
+            <span class="callback__check"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span>
+            <strong>상담이 접수되었습니다</strong>
+            <span class="callback__receipt">내용을 확인한 뒤 연락드리겠습니다.</span>
+          </div>
+          <p class="callback__quota" role="status" hidden></p>
+          <div class="callback__tools" hidden>
+            <button type="button" class="callback__view" aria-controls="consultHistory" aria-expanded="false">방금 보낸 문의 확인</button>
+            <button type="button" class="callback__again">다시 문의하기</button>
+          </div>
+          <div role="region" class="callback__history" id="consultHistory" aria-label="이 탭에서 보낸 문의" hidden>
+            <div class="callback__head"><h3>이 탭에서 보낸 문의</h3><button type="button" class="callback__clear">내역 지우기</button></div>
+            <p class="callback__note">이 탭에서 보낸 문의만 표시됩니다.</p>
+            <ol></ol>
+          </div>
         </form>
 
         <div class="consult__alt reveal" style="--d:.24s">
@@ -910,6 +926,7 @@
 <a class="fab" id="fab" href="https://pf.kakao.com/_ZzpxnX/chat" target="_blank" rel="noopener" aria-label="카카오톡 상담"><svg class="ico ico--fill" aria-hidden="true"><use href="#i-kakao"/></svg></a>
 
 <script src="js/main.js" defer></script>
+<script src="js/consult.js" defer></script>
 <script src="js/phone-tracker.js" defer></script>
 </body>
 </html>

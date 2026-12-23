@@ -363,7 +363,8 @@ html:not(.js) .fswitch { display: none; }
 .consult h2 { margin-top: 16px; font-size: 48px; font-weight: 700; line-height: 1.35; letter-spacing: -.02em; }
 .consult__desc { margin-top: 22px; font-size: 18px; font-weight: 500; line-height: 1.75; color: var(--g400); }
 
-.callback { margin-top: 44px; }
+.callback { max-width: 480px; margin: 44px auto 0; }
+.callback [hidden] { display: none !important; }
 .callback__field { display: flex; align-items: center; gap: 8px; max-width: 480px; height: 68px; margin: 0 auto; padding: 8px 8px 8px 28px; border-radius: 999px; background: #fff; transition: box-shadow .2s; }
 .callback__field:focus-within { box-shadow: 0 0 0 4px rgba(49, 130, 246, .5); }
 .callback__field input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; font: inherit; font-size: 20px; font-weight: 600; letter-spacing: -.01em; color: var(--g900); }
@@ -395,7 +396,35 @@ html:not(.js) .fswitch { display: none; }
 .callback__done strong { font-size: 24px; font-weight: 700; color: #fff; }
 .callback__check { display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; margin-bottom: 8px; border-radius: 50%; background: var(--blue); color: #fff; font-size: 26px; }
 .callback.is-done .callback__field, .callback.is-done .callback__content, .callback.is-done .callback__privacy, .callback.is-done .callback__btn, .callback.is-done .callback__agree, .callback.is-done .callback__area, .callback.is-done .callback__msg { display: none; }
-.callback.is-done .callback__done { display: flex; animation: rise .7s var(--ease) both; }
+.callback.is-done .callback__done { display: flex; animation: rise .45s var(--ease) both; }
+.callback__quota { white-space: pre-line; margin: 14px auto 0; font-size: 15px; line-height: 1.65; font-weight: 600; color: #9dc9ff; }
+.callback__tools { display: flex; gap: 10px; margin-top: 16px; }
+.callback__tools button { flex: 1; white-space: nowrap; min-height: 48px; border-radius: 50px; font-size: 16px; font-weight: 650; }
+.callback__tools .callback__view { flex: 1.22; }
+.callback__view { background: #24272d; color: #f2f4f6; }
+.callback__view:hover, .callback__view[aria-expanded=true] { background: #343941; }
+.callback__again { background: var(--blue); color: #fff; }
+.callback__again:hover { background: var(--blue-d); }
+.callback:not(.is-done) .callback__again { display: none; }
+.callback:not(.is-done) .callback__tools { margin-top: 0; }
+.callback:not(.is-done) .callback__view { background: none; text-decoration: underline; text-underline-offset: 5px; color: var(--g300); }
+.callback__history { border-radius: 22px; padding: 18px 22px 22px; background: #17191d; text-align: left; margin-top: 14px; }
+.callback__head, .callback__history li div { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.callback__head h3 { margin: 0; font-size: 19px; color: #fff; }
+.callback__clear { font-size: 13px; color: var(--g400); min-height: 40px; text-decoration: underline; text-underline-offset: 4px; }
+.callback__note { font-size: 13px; line-height: 1.6; color: var(--g400); }
+.callback__history ol { max-height: min(440px, 50vh); overflow: auto; }
+.callback__history li { margin-top: 16px; padding-top: 16px; border-top: 1px solid #33373e; }
+.callback__history li div { color: var(--g400); font-size: 13px; }
+.callback__history time { color: #93c4ff; font-weight: 600; }
+.callback__history li p { margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--g100); font-size: 16px; line-height: 1.65; }
+@media (max-width: 480px) {
+  .callback__done { padding: 24px 12px; font-size: 15px; }
+  .callback__done strong { font-size: 21px; }
+  .callback__tools button { font-size: clamp(13px, 4vw, 15px); }
+  .callback__history { padding: 14px 16px 20px; }
+  .callback__head h3 { font-size: 16px; }
+}
 
 .consult__alt { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 26px; }
 .consult__alt .btn { font-size: 17px; height: 54px; }

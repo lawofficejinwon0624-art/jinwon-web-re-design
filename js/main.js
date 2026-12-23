@@ -473,7 +473,7 @@
       const inConsult = cr.top < vh * 0.7 && cr.bottom > vh * 0.35;
       const past = y > vh * 0.6;
       dock.classList.toggle('is-on', past && !inConsult && !atFooter);
-      if (fab) fab.classList.toggle('is-on', past);
+      if (fab) fab.classList.toggle('is-on', past && !inConsult);
     }
   };
   const onScroll = () => {
@@ -807,61 +807,6 @@
       if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; }
     }, true);
     rail.addEventListener('dragstart', (e) => e.preventDefault());
-  }
-
-  /* ------------------------------------------------------------------
-     상담 신청 (연락처 남기기)
-  ------------------------------------------------------------------ */
-  const form = $('#consultForm');
-  if (form) {
-    const phone = $('#phone');
-    const contentInput = $('#consultContent');
-    const agree = $('#agree');
-    const msg = $('#consultMsg');
-    const btn = $('.callback__btn', form);
-    const fmt = (v) => {
-      const d = v.replace(/\D/g, '').slice(0, 11);
-      if (d.length <= 3) return d;
-      if (d.length <= 7) return `${d.slice(0, 3)}-${d.slice(3)}`;
-      if (d.length <= 10) return `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`;
-      return `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}`;
-    };
-    const say = (t) => { msg.textContent = t; };
-    phone.addEventListener('input', () => { phone.value = fmt(phone.value); say(''); });
-    contentInput.addEventListener('input', () => say(''));
-    agree.addEventListener('change', () => say(''));
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (btn.disabled || form.classList.contains('is-done')) return;
-      const digits = phone.value.replace(/\D/g, '');
-      if (!/^(010\d{8}|01[16789]\d{7,8})$/.test(digits)) { say('휴대폰 번호를 정확히 입력해 주세요.'); phone.focus(); return; }
-      const content = contentInput.value.trim();
-      if (!content || content.length > 1000) { say('상담 내용을 1,000자 이내로 간단히 입력해 주세요.'); contentInput.focus(); return; }
-      if (!agree.checked) { say('개인정보 수집·이용에 동의해 주세요.'); agree.focus(); return; }
-      btn.disabled = true;
-      btn.textContent = '접수 중…';
-      say('');
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 15000);
-      try {
-        const res = await fetch('/api/consult', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ phone: digits, content, consent: true }),
-          signal: controller.signal,
-        });
-        const receipt = await res.json();
-        if (!res.ok || receipt.ok !== true) throw new Error('Receipt not confirmed');
-        form.classList.add('is-done');
-        $('.callback__done', form).focus();
-      } catch (err) {
-        say('접수 중 문제가 발생했습니다. 1551-4308로 전화 주시면 바로 도와드리겠습니다.');
-        btn.disabled = false;
-        btn.textContent = '상담 신청';
-      } finally {
-        clearTimeout(timeout);
-      }
-    });
   }
 
   /* ------------------------------------------------------------------

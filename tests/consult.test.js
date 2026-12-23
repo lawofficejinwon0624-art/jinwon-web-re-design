@@ -31,7 +31,9 @@ test('only a confirmed delivery to the configured chat returns success', async (
   } });
   const res = await request(handler);
   assert.equal(res.statusCode, 200);
-  assert.deepEqual(res.body, { ok: true });
+  assert.equal(res.body.ok, true);
+  assert.match(res.body.id, /^[0-9a-f-]{36}$/);
+  assert.equal(res.body.usage, undefined);
   assert.equal(res.headers['cache-control'], 'no-store');
   assert.equal(payload.chat_id, env.CONSULT_TELEGRAM_CHAT_ID);
   assert.match(payload.text, /010-0000-0000/);
@@ -167,4 +169,133 @@ test('a changed consultation from the same phone is delivered separately', async
   await request(handler);
   await request(handler, { body: { ...valid, content: '다른 문의입니다.' } });
   assert.equal(calls, 2);
+});
+
+const { memoryStore, redisStore, checkStore } = require('../server/consult-limit.cjs');
+test('production preflight uses isolated expiring probes and refuses missing or inconsistent counters', async () => {
+  const run = memoryStore(Date.now);
+  await checkStore({}, (keys, action, id, until) => {
+    assert.ok(keys.every(key => key.startsWith('jw:{consult}:probe:')));
+    assert.ok(until <= Date.now() + 120000);
+    return run(keys, action, id, until);
+  });
+  await assert.rejects(checkStore({}), /counter check failed/);
+  await assert.rejects(checkStore({}, async (_keys, _action, id) => ['reserved', id]), /counter check failed/);
+});
+const distinct = i => ({ ...valid, content: '가상 상담 ' + i });
+
+test('hide usage until the third confirmation, stop at ten, reset at Seoul midnight', async () => {
+  let time = Date.parse('2026-12-23T14:59:30Z'), sent = 0;
+  const handler = createHandler({ env, now: () => time, fetchImpl: async () => { sent++; return accepted(); } });
+  for (let n = 1; n <= 10; n++) {
+    const { body } = await request(handler, { body: distinct(n) });
+    assert.equal(body.ok, true);
+    assert.deepEqual(body.usage, n < 3 ? undefined : { count: n, until: Date.parse('2026-12-23T15:00:00Z') });
+  }
+  const blocked = await request(handler, { body: distinct(11) });
+  assert.equal(blocked.statusCode, 429);
+  assert.equal(blocked.body.error, 'daily_limit');
+  assert.equal(blocked.headers['retry-after'], '30');
+  assert.equal(sent, 10);
+  time += 30000;
+  const next = await request(handler, { body: distinct(11) });
+  assert.equal(next.body.ok, true);
+  assert.equal(next.body.usage, undefined);
+  assert.equal(sent, 11);
+});
+
+test('multiple servers share the phone limit across IPs and the IP limit across phones', async () => {
+  for (const rotatePhone of [true, false]) {
+    let sent = 0;
+    const store = memoryStore(Date.now);
+    const limit = rotatePhone ? 30 : 10;
+    const responses = await Promise.all(Array.from({ length: limit + 8 }, (_, i) => {
+      const handler = createHandler({ env: { ...env, VERCEL: '1' }, store,
+        fetchImpl: async () => { sent++; await delay(3); return accepted(); } });
+      return request(handler, { body: { ...distinct(i), phone: rotatePhone ? '0100000000' + (i%5) : i%2 ? valid.phone : '010-0000-0000' },
+        headers: { 'x-vercel-forwarded-for': '192.0.2.' + (rotatePhone ? 1 : i) } });
+    }));
+    assert.equal(sent, limit);
+    assert.equal(responses.filter(r => r.statusCode === 200).length, limit);
+    assert.equal(responses.filter(r => r.statusCode === 429).length, 8);
+  }
+});
+
+test('a failed delivery releases its slot and cross-instance duplicates keep one receipt', async () => {
+  let sent = 0;
+  const store = memoryStore(Date.now);
+  const next = () => createHandler({ env, store, fetchImpl: async () => sent++ ? accepted() : { ok:false } });
+  assert.equal((await request(next(), { body: distinct(0) })).statusCode, 502);
+  const first = await request(next());
+  const duplicate = await request(next());
+  assert.deepEqual(duplicate.body, { ...first.body, repeated: true });
+  for (let i = 1; i <= 9; i++) assert.equal((await request(next(), { body: distinct(i) })).statusCode, 200);
+  assert.equal((await request(next(), { body: distinct(10) })).statusCode, 429);
+  assert.equal(sent, 11);
+});
+
+test('no delivery when production counters are missing or unreachable', async () => {
+  let sent = 0;
+  for (const store of [undefined, async () => { throw Error('offline'); }]) {
+    const handler = createHandler({ env: { ...env, VERCEL: '1' }, store, fetchImpl: async () => { sent++; return accepted(); } });
+    const res = await request(handler, { headers: { 'x-vercel-forwarded-for': '192.0.2.1' } });
+    assert.equal(res.statusCode, 503);
+  }
+  assert.equal(sent, 0);
+});
+
+test('counter service receives no plain phone, address, content or notification credential', async () => {
+  const commands = [];
+  const store = redisStore({ KV_REST_API_URL:'https://example.test', KV_REST_API_TOKEN:'fake' }, async (_, opts) => {
+    const args = JSON.parse(opts.body);
+    commands.push(args);
+    return { ok:true, json:async () => ({ result: [args[6] === 'reserve' ? 'reserved' : 'done', args[7], 1] }) };
+  });
+  const res = await request(createHandler({env,store,fetchImpl:async () => accepted()}));
+  assert.equal(res.statusCode,200);
+  assert.equal(commands.length,2);
+  for (const word of [valid.phone,valid.content,'127.0.0.1',env.CONSULT_TELEGRAM_BOT_TOKEN]) {
+    assert(!JSON.stringify(commands).includes(word));
+  }
+});
+
+test('the 31st confirmed submission from one network is blocked without disclosing a phone count', async () => {
+  let time = Date.parse('2026-12-23T14:00:00Z'), sent = 0;
+  const handler = createHandler({ env: { ...env, VERCEL: '1' }, now: () => time,
+    store: memoryStore(() => time), fetchImpl: async () => { sent++; return accepted(); } });
+  const submit = (i, ip = '192.0.2.11') => request(handler, {
+    body: { ...distinct(i), phone: '0100000000' + (i % 5) }, headers: { 'x-vercel-forwarded-for': ip },
+  });
+  for (let i = 0; i < 30; i++) {
+    const { body, statusCode } = await submit(i);
+    assert.equal(statusCode, 200);
+    if (i < 10) assert.equal(body.usage, undefined);
+    else assert.equal(body.usage.count, 1 + Math.floor(i / 5));
+  }
+  const blocked = await submit(30);
+  assert.equal(blocked.statusCode, 429);
+  assert.equal(blocked.body.error, 'network_limit');
+  assert.equal(blocked.body.usage, undefined);
+  assert.equal(blocked.headers['retry-after'], '3600');
+  assert.equal(sent, 30);
+  assert.equal((await submit(30, '192.0.2.12')).statusCode, 200);
+  time = Date.parse('2026-12-23T15:00:00Z');
+  assert.equal((await submit(31)).statusCode, 200);
+  assert.equal(sent, 32);
+});
+
+test('same text is delivered once for 120 seconds without consuming an extra slot', async () => {
+  let time = Date.parse('2026-12-23T06:00:00Z'), sent = 0;
+  const handler = createHandler({ env, now: () => time, fetchImpl: async () => { sent++; return accepted(); } });
+  const first = await request(handler);
+  time += 119999;
+  const same = await request(handler);
+  assert.equal(same.body.id, first.body.id);
+  assert.equal(same.body.repeated, true);
+  assert.equal(sent, 1);
+  time++;
+  const second = await request(handler);
+  assert.equal(second.body.usage, undefined);
+  assert.notEqual(second.body.id, first.body.id);
+  assert.equal(sent, 2);
 });

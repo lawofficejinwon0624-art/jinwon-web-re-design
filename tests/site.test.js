@@ -84,7 +84,8 @@ test('property pages have canonical URLs, valid references, share images and a p
     assert.ok(body.includes(`rel="canonical" href="${url}"`));
     assert.ok(body.includes(`property="og:url" content="${url}"`));
     assert.ok(body.includes(`property="og:image" content="${env.SITE_URL}/images/property/${slug}.png"`));
-    assert.match(body, /id="consultForm"/);
+    assert.match(body, /id="consultForm"[\s\S]*?id="consultHistory"[\s\S]*?<\/form>[\s\S]*?class="consult__alt[\s\S]*?class="consult__steps/);
+    assert.equal(body.split('src="/js/consult.js"').length, 2);
     assert.doesNotMatch(body, /data-key="traffic"|교통사고 맞춤 상담하기/);
     assert.ok(Buffer.byteLength(body) < 2000000);
     const graph = JSON.parse(body.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1])['@graph'];

@@ -10,6 +10,13 @@ import { build as bundle } from 'esbuild';
 import { buildColumnSheets } from './column-sheets.mjs';
 import { casePages, covers } from './pages/cases.mjs';
 import { Resvg } from '@resvg/resvg-js';
+import counters from '../server/consult-limit.cjs';
+
+// Do not replace a working production form with an unreachable counter service.
+if (process.env.VERCEL_ENV === 'production') {
+  await counters.checkStore(process.env);
+  console.log('상담 횟수 저장소 쓰기·조회 검증 완료');
+}
 
 // Keep the current patched sanitizer/parser while avoiding Vercel's disabled
 // synchronous require(ESM) path. Bundle its dependencies into one CommonJS file.
