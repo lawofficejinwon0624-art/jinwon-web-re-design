@@ -5,6 +5,10 @@
     "answer": "보험사에 진단확정 요건 중 어느 부분을 확인하려는지 물어보세요. 응급실 기록에서 증상이 시작된 시각을 찾고, 해당 시점의 심전도와 혈액검사 결과가 함께 제출됐는지 살펴보세요.",
     "section": "진단서 외에 검사 기록을 확인하는 이유"
   },
+  "brain-hemorrhage-fall-injury-insurance": {
+    "edition": "2026-12-24T05:20:51.361Z",
+    "section": "뇌출혈과 낙상 경과 기록표"
+  },
   "brain-hemorrhage-hemiplegia-disability": {
     "edition": "2026-12-18T10:56:46.496Z",
     "section": "편마비 일상동작 기록표"
@@ -184,6 +188,10 @@
     "question": "상대방이 대인접수를 거부하면 보험사에 무엇을 묻나요?",
     "answer": "사고 일시와 상대 차량 정보, 현재 확인된 접수번호를 준비하세요. 보험사에는 대물만 접수된 상태인지, 피해자가 직접 치료비를 청구할 창구와 필요한 서류가 무엇인지 차례로 물어보세요.",
     "section": "상대 보험사에는 어떻게 말하면 될까요?"
+  },
+  "traffic-mixer-truck-pedestrian-death": {
+    "edition": "2026-12-24T05:19:38.529Z",
+    "section": "레미콘 사고 배상 접수 확인표"
   },
   "traffic-serious-injury-criminal-liability": {
     "edition": "2026-12-05T10:35:48.610Z",

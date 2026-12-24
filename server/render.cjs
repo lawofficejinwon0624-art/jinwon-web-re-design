@@ -82,6 +82,11 @@ function relatedColumns(article, items) {
   const adjacent = i < 0 ? others.at(-1) : same[i + 1] || same[i - 1];
   // Prioritize the next practical question using only live, same-category cards.
   const choices = {
+    'traffic-mixer-truck-pedestrian-death': ['traffic-crosswalk-criminal-settlement','traffic-injury-insurance-direct-claim'],
+    'traffic-fatal-accident-settlement': ['traffic-mixer-truck-pedestrian-death','traffic-crosswalk-criminal-settlement'],
+    'brain-hemorrhage-fall-injury-insurance': ['insurance-nonpayment-meaning','insurance-claim-denial-review'],
+    'brain-hemorrhage-hemiplegia-disability': ['brain-hemorrhage-fall-injury-insurance','cerebral-hemorrhage-diagnosis-benefit'],
+    'cerebral-hemorrhage-diagnosis-benefit': ['brain-hemorrhage-fall-injury-insurance','brain-hemorrhage-hemiplegia-disability'],
     'traffic-crosswalk-criminal-settlement': ['traffic-gross-negligence-criminal-settlement','traffic-driver-settlement-out-of-pocket'],
     'traffic-signal-violation-accident': ['traffic-crosswalk-criminal-settlement'],
     'traffic-gross-negligence-criminal-settlement': ['traffic-crosswalk-criminal-settlement'],
