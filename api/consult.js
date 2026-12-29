@@ -48,7 +48,7 @@ function sameOrigin(req, env) {
   } catch { return false; }
 }
 
-const { sender, formatTime, formatPhone } = require('../server/consult-telegram.cjs');
+const { sender, formatTime, formatPhone, consultationText } = require('../server/consult-telegram.cjs');
 const { outbox } = require('../server/consult-outbox.cjs');
 const { waitUntil } = require('@vercel/functions');
 
@@ -111,13 +111,13 @@ function createHandler({ env = process.env, fetchImpl, now = Date.now, timeoutMs
     const receipts = getReceipts(req,res,token,clientKey);
     if (body?.action !== undefined) {
       try {
-        const change = (original, next) => send([
+        const change = (original, next) => send(consultationText([
           '[연락처 정정] 아래 새 번호로 연락해 주세요.',
           '새 연락처: ' + formatPhone(next),
           '이전 연락처: ' + formatPhone(original.phone),
           '원문의 접수 시간: ' + formatTime(original.time) + ' (한국시간)',
           '변경 시간: ' + formatTime(time) + ' (한국시간)',
-        ].join('\n'), original.messageId);
+        ], original.instagramAd), original.messageId);
         return reply(res,...await receipts.action(body,phone,change));
       } catch { return reply(res,503,'temporarily_unavailable'); }
     }
@@ -138,11 +138,12 @@ function createHandler({ env = process.env, fetchImpl, now = Date.now, timeoutMs
       return reply(res, 200, null, {...data, repeated:true});
     }
 
-    const text = [
+    const instagramAd = body.instagramAd === true;
+    const text = consultationText([
       '연락처: ' + formatPhone(phone),
       '내용: ' + content,
       '접수 시간: ' + formatTime(time) + ' (한국시간)',
-    ].join('\n');
+    ], instagramAd);
 
     let savedItem;
     const result = (async () => {
@@ -156,7 +157,7 @@ function createHandler({ env = process.env, fetchImpl, now = Date.now, timeoutMs
       if (slot.status === 'repeat') return [200, null, slot.data];
       if (queue) {
         try {
-          savedItem=await receipts.issue({id:slot.id,phone,content,time},body.receipt===true);
+          savedItem=await receipts.issue({id:slot.id,phone,content,time,instagramAd},body.receipt===true);
         } catch {
           await slot.finish(false);
           return [503,'temporarily_unavailable'];
@@ -189,7 +190,7 @@ function createHandler({ env = process.env, fetchImpl, now = Date.now, timeoutMs
         const history = await receipts.history();
         item = history?.find(record=>record.id===data.id);
       } else {
-        item = await receipts.issue({id:data.id, phone, content, time, messageId});
+        item = await receipts.issue({id:data.id, phone, content, time, messageId, instagramAd});
       }
     } catch { /* Confirm the actual delivery, but do not promise a stored receipt. */ }
     return reply(res,200,null,{...data,item});

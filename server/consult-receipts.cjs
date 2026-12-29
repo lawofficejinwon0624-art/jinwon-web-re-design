@@ -131,9 +131,10 @@ function createReceipts({env, now, storage=receiptStore(env), queue, background=
     }
     return {
       history, attempt,
-      async issue({id,phone,content,time,messageId},grant=true) {
+      async issue({id,phone,content,time,messageId,instagramAd},grant=true) {
         const code = newCode();
         const row={id,phone,content,time,messageId,until:time+LIFETIME,revision:0};
+        if (instagramAd === true) row.instagramAd=true;
         const encoded=encrypt(recordKey(code),row);
         if(queue) {
           if(await queue.commit(storageKey(code),encoded,null,row)!=='ok') throw Error('receipt save');

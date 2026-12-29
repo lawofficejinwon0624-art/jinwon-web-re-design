@@ -67,7 +67,11 @@
       try { fetch(endpoint, { method: 'POST', body: body, keepalive: true, credentials: 'omit', mode: 'cors', headers: { 'Content-Type': 'text/plain;charset=UTF-8' } }).catch(function () {}); } catch (_) {}
     }
   }
-  try { session(); } catch (_) {}
+  // Share only the ad flag with the consultation form, never the URL or visitor ID.
+  try {
+    var entry = session().utm;
+    window.jinwonInstagramAd = entry.utm_source === 'instagram' && entry.utm_medium === 'paid_social';
+  } catch (_) {}
   document.addEventListener('click', function (event) {
     try {
       var target = event.target && (event.target.nodeType === 1 ? event.target : event.target.parentElement);

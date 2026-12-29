@@ -31,6 +31,23 @@ function browser({ hostname = 'www.jinwonlaw.co.kr', search = '', store = new Ma
   return { context, requests, handlers, store, click, payload };
 }
 
+test('the Instagram ad label follows the same visit, but not other traffic or an expired session', () => {
+  const search='?utm_source=instagram&utm_medium=paid_social&utm_campaign=jw_consult_01&utm_content=ig_01';
+  const {store,context,requests}=browser({ search });
+  assert.equal(context.window.jinwonInstagramAd, true);
+  assert.equal(requests.length, 0);
+  assert.equal(browser({store}).context.window.jinwonInstagramAd, true);
+  assert.equal(browser({search,brokenStorage:true}).context.window.jinwonInstagramAd, true);
+  assert.equal(browser({store,search:'?utm_source=naver&utm_medium=blog'}).context.window.jinwonInstagramAd, false);
+  assert.equal(browser({store}).context.window.jinwonInstagramAd, false);
+  assert.equal(browser({search:'?utm_source=instagram&utm_medium=organic'}).context.window.jinwonInstagramAd, false);
+  assert.equal(browser().context.window.jinwonInstagramAd, false);
+  const old=browser({search}).store;
+  const key='jinwon.hq.session', saved=JSON.parse(old.get(key));
+  old.set(key,JSON.stringify({...saved,last:Date.now()-1800001}));
+  assert.equal(browser({store:old}).context.window.jinwonInstagramAd, false);
+});
+
 test('both telephone formats track nested clicks once and leave native phone navigation untouched', async () => {
   const app = browser();
   for (const href of ['tel:15514308', 'tel:1551-4308']) {

@@ -48,6 +48,25 @@ test('durable receipt precedes send, failure is visible and a replay cannot mint
   assert.equal((await post({action:'lookup',code:a.item.code})).item.pending,false);
 });
 
+test('Instagram ad header precedes the existing notification and survives retry and correction',async()=>{
+  const {post,jobs}=setup();
+  const a=await post({...body,instagramAd:true});
+  assert.equal(a.status,200);
+  assert.equal('instagramAd' in a.item,false);
+  const {id,code,revision}=a.item;
+  const job=jobs.get(id);
+  for (const retry of [false,true]) {
+    const plain=notification({...job,instagramAd:undefined},null,retry);
+    assert.match(plain,/^\[진원 상담 /);
+    assert.equal(notification(job,null,retry),'인스타 유입\n'+plain);
+  }
+  const corrected=await post({action:'correct',phone:'01000002222',consent:true,id,code,revision});
+  assert.equal(corrected.status,200);
+  assert.match(notification(jobs.get(id),123,false),/^인스타 유입\n\[진원 상담 /);
+  const other=await post({...body,content:'일반 문의'});
+  assert.match(notification(jobs.get(other.item.id),null,false),/^\[진원 상담 /);
+});
+
 test('save failure cannot be reported as accepted or trigger delivery',async()=>{
   const {queue,post,events}=setup();
   queue.commit=async()=>{throw Error('offline');};

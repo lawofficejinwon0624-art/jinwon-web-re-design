@@ -273,7 +273,10 @@
     const record=editing, generation=version;
     const payload=record?{action:'correct',id:record.id,code:record.code,revision:record.revision,phone:digits,consent:true}
       :{phone:digits,content:content.value.trim(),consent:agree.checked,receipt:true};
-    if(!record)phone.value=format(digits);
+    if(!record){
+      if(window.jinwonInstagramAd === true) payload.instagramAd=true;
+      phone.value=format(digits);
+    }
     busy=checked.disabled=send.disabled=cancel.disabled=true;
     error('');say('');send.textContent=record?'변경 중…':'접수 중…';
     try{

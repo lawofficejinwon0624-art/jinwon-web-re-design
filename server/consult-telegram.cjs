@@ -8,6 +8,10 @@ const koreanTime = new Intl.DateTimeFormat('ko-KR', {
 const formatTime = time => koreanTime.format(new Date(time));
 const formatPhone = phone => [phone.slice(0,3),phone.slice(3,-4),phone.slice(-4)].join('-');
 
+function consultationText(lines, instagramAd) {
+  return (instagramAd === true ? '인스타 유입\n' : '') + lines.join('\n');
+}
+
 function notification(row, originalId, retry) {
   const ref = row.id.slice(0,8).toUpperCase();
   const lines = ['[진원 상담 ' + ref + (row.revision ? ' · 번호 정정 '+row.revision+'회' : '') + ']'];
@@ -19,7 +23,7 @@ function notification(row, originalId, retry) {
   } else lines.push('연락처: ' + formatPhone(row.phone));
   if (!originalId) lines.push('내용: ' + row.content);
   lines.push('접수 시간: ' + formatTime(row.time) + ' (한국시간)');
-  return lines.join('\n');
+  return consultationText(lines, row.instagramAd);
 }
 
 // Use a fresh IPv4 connection on each attempt. Do not follow redirects or log the URL.
@@ -82,4 +86,4 @@ function sender(env, request=post, timeoutMs=7000) {
     }
   };
 }
-module.exports={sender,notification,formatTime,formatPhone};
+module.exports={sender,notification,formatTime,formatPhone,consultationText};

@@ -41,6 +41,20 @@ test('only a confirmed delivery to the configured chat returns success', async (
   assert.equal(payload.parse_mode, undefined);
 });
 
+test('direct Telegram delivery accepts only a true Instagram flag and uses a fixed first line', async () => {
+  for (const instagramAd of [true, false, 'true', 'other\nlabel']) {
+    let sent;
+    const handler=createHandler({env,fetchImpl:async (_url, options)=>{
+      sent=JSON.parse(options.body).text;
+      return accepted();
+    }});
+    const res=await request(handler,{body:{...valid,instagramAd}});
+    assert.equal(res.statusCode,200);
+    assert.match(sent,instagramAd===true ? /^인스타 유입\n연락처: / : /^연락처: /);
+    assert(!sent.includes('other'));
+  }
+});
+
 test('method, origin and content type checks prevent an outbound message', async () => {
   let calls = 0;
   const handler = createHandler({ env, fetchImpl: async () => { calls++; return accepted(); } });
