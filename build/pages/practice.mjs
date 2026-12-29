@@ -28,6 +28,11 @@ const AREAS = [
     sides: {
       title: '한 번의 사고로 누구든 가해자도, 피해자도 될 수 있습니다',
       text: '어느 쪽에 서게 되든 전문적인 대응이 필요합니다. 피해자에게는 과실비율과 손해배상을, 가해자에게는 수사 대응과 형사합의를 처음부터 함께 준비합니다.',
+      guide: {
+        question: '진단서에 적힌 치료 기간만으로 중상해 여부를 알 수 있을까요?',
+        href: 'columns/traffic-serious-injury-criminal-liability.html#section-1',
+        label: '교통사고 중상해 판단 기준표 보기',
+      },
       cols: [
         { who: '피해자', title: '과실 · 손해배상 검토', rows: [['cam', '#3182f6', '블랙박스 · CCTV', '확보'], ['pie', '#fe9800', '과실비율', '재산정'], ['plus', '#03b26c', '후유장해', '평가'], ['cash', '#8b5cf6', '손해배상', '산정']] },
         { who: '가해자', title: '수사 · 합의 대응', rows: [['shield', '#3182f6', '경찰 · 검찰 조사', '대응'], ['people', '#fe9800', '형사합의', '진행'], ['doc', '#18a5a5', '보험 처리', '확인'], ['court', '#8b5cf6', '재판', '대응']] },
@@ -87,7 +92,8 @@ const card = (c, i) => `<div class="card card--${c.tone} reveal"${delay(i % 2)}>
 const sides = (s) => `<div class="sides reveal">
           <div class="sides__text">
             <h3 class="sides__title">${esc(s.title)}</h3>
-            <p class="sides__desc">${esc(s.text)}</p>
+            <p class="sides__desc">${esc(s.text)}</p>${s.guide ? `
+            <p class="sides__desc">${esc(s.guide.question)} <a class="textlink" href="{{root}}${esc(s.guide.href)}">${esc(s.guide.label)}</a></p>` : ''}
           </div>
           <div class="sides__grid">
             ${s.cols.map((c) => `<div class="side">
