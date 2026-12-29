@@ -17,7 +17,10 @@ function forEdition(item) {
   return guide.question && guide.answer ? guide : null;
 }
 function effectiveDate(item) {
-  return tools.material(item) ? tools.version(item) : forEdition(item) ? revision : item.modifiedAt;
+  if (tools.material(item)) return tools.version(item);
+  const guide = forEdition(item);
+  // A guide revalidated for a later article edition keeps that edition's date.
+  return guide ? (guide.revised || revision) : item.modifiedAt;
 }
 
 function opening(article, headings, feed = false) {
