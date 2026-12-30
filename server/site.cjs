@@ -90,6 +90,19 @@ function createSiteHandler({ env = process.env, content = createContent({ env })
             if (links) html = html.replace('<section class="mothers"', () => `<div class="container">${links}</div><section class="mothers"`);
           } catch { /* Keep the unmodified profile. */ }
         }
+        if (route === '/legal') {
+          // Only the checked edition has the section and table described by this link.
+          const slug = 'traffic-ten-vs-twelve-major-violations';
+          let guide = '';
+          try {
+            const row = (await content.manifest(1100)).find(item => item.slug === slug);
+            if (row && tools.material(row)) {
+              guide = `<p>신호위반이 쟁점이라면 영상에서 신호가 바뀐 순간과 차량이 정지선을 지난 순간을 따로 표시해 보세요.</p>
+                <p><a class="textlink" href="/columns/${slug}#section-1">12대중과실 유형별 확인 자료 보기 →</a></p>`;
+            }
+          } catch { /* The original guide must remain available without HQ. */ }
+          html = html.replace('<!-- LEGAL-EVIDENCE -->', guide);
+        }
         if (route === '/practice') {
           // A missing optional response must not suppress the other links.
           const [recent, published] = await Promise.allSettled([

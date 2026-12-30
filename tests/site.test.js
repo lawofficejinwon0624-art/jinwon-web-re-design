@@ -27,6 +27,26 @@ async function request(handler, url, host = 'www.jinwonlaw.co.kr', method = 'GET
 }
 function handler(content = source(), settings = env) { return createSiteHandler({ content, pages, env: settings }); }
 
+test('legal evidence step links to the published twelve-type worksheet only for its reviewed edition', async () => {
+  const slug = 'traffic-ten-vs-twelve-major-violations';
+  const modifiedAt = require('../server/column-guides.json')[slug].edition;
+  const { status, body } = await request(handler(source([{ slug, modifiedAt }])), '/legal');
+  assert.equal(status, 200);
+  const anchor = `href="/columns/${slug}#section-1"`;
+  assert.equal(body.split(anchor).length, 2);
+  const step = body.split('<h3>증거 수집 및 법리 검토</h3>')[1].split('</li>')[0];
+  assert.ok(step.includes(anchor) && step.includes('12대중과실 유형별 확인 자료 보기'));
+  assert.ok(step.includes('정지선을 지난 순간'));
+  for (const content of [source([]), source([{ slug, modifiedAt: '2026-12-01T00:00:00.000Z' }]),
+    { manifest: async () => { throw new Error('HQ offline'); } }]) {
+    const fallback = await request(handler(content), '/legal');
+    assert.equal(fallback.status, 200);
+    assert.ok(fallback.body.includes('증거 수집 및 법리 검토'));
+    assert.ok(!fallback.body.includes(slug) && !fallback.body.includes('정지선을 지난 순간'));
+    assert.ok(!fallback.body.includes('<!-- LEGAL-EVIDENCE -->'));
+  }
+});
+
 test('home keeps traffic first, with six accessible links and no script required to find real estate', async () => {
   const home = (await request(handler(), '/')).body;
   const selector = home.match(/<nav class="area-tabs"[\s\S]*?<\/nav>/)[0];

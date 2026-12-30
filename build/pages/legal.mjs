@@ -10,6 +10,11 @@ const SECTIONS = [
   ['faq', '자주 묻는 질문'],
 ];
 
+const step = (s, i) => {
+  const guide = s.evidenceGuide ? '<!-- LEGAL-EVIDENCE -->' : '';
+  return `<li class="reveal"><b>${String(i + 1).padStart(2, '0')}</b><div><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p>${guide}</div></li>`;
+};
+
 const tip = (t, i) => `<a class="tip tone--${t.tone} reveal"${delay(i % 3)} href="${t.href}">
           <span class="ttag">${esc(t.cat)}</span>
           <h3 class="tip__title">${esc(t.title)}</h3>
@@ -67,7 +72,7 @@ export default function legalPages() {
         <p class="lead reveal" style="--d:.06s">상담부터 판결까지, 각 단계에서 진원이 하는 일입니다.</p>
       </div>
       <ol class="vsteps">
-        ${flow.steps.map((s, i) => `<li class="reveal"><b>${String(i + 1).padStart(2, '0')}</b><div><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></div></li>`).join('\n        ')}
+        ${flow.steps.map(step).join('\n        ')}
       </ol>
     </div>
   </section>
